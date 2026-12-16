@@ -162,7 +162,7 @@ class PilotModelSuite:
         from transformers import AutoImageProcessor, AutoModel
 
         self.sd21_path = Path("/data/liyanlei/genstego_sota_assets/modelscope_models/stable-diffusion-2-1-base")
-        self.sscd_path = Path("/data/liyanlei/watermark2_exp/models/sscd/sscd_disc_mixup.torchscript.pt")
+        self.sscd_path = Path("/data/liyanlei/watermark2_exp/models/sscd_disc_mixup.torchscript.pt")
         self.sembind_dir = Path("/data/liyanlei/watermark2_exp/gateC_assets/models/sembind")
         self.sembind_code = Path("/data/liyanlei/watermark2_exp/gateC_assets/sembind_code")
 
