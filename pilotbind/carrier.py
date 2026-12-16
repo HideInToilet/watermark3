@@ -250,24 +250,36 @@ class BlindGSPP:
 
     def decode_blind(self, z_hat_1d: np.ndarray, default_var: float = 1.5) -> Dict[str, Any]:
         z = np.asarray(z_hat_1d, dtype=np.float64).reshape(-1)
-        assert z.size == 2 * self.HALF
+        if z.size != 2 * self.HALF or not np.all(np.isfinite(z)):
+            return {
+                "detected": False,
+                "index_hat": None,
+                "sigma_hat": None,
+                "prc_payload_hat": None,
+                "gs_raw_match": 0,
+                "gs_maj_match": 0,
+            }
         z1 = z[: self.HALF]
         z2 = z[self.HALF :]
 
-        post = erf(z1 / math.sqrt(2.0 * default_var * (1.0 + default_var)))
-        post_otp = post * self._otp_sign
-        ch_probs = np.clip((1.0 - post_otp) / 2.0, 1e-6, 1.0 - 1e-6)
-        # BP decoder expects P(bit == 1)
+        denom = math.sqrt(2.0 * default_var * (1.0 + default_var))
+        post = erf(z1 / denom)
+        post = (1.0 - 2.0 * self.noise_rate) * self._otp_sign * post
+        ch_probs = np.clip((1.0 - np.abs(post)) / 2.0, 1e-6, 1.0 - 1e-6)
+        x_rec = ((1.0 - np.sign(post)) // 2).astype(np.uint8)
+        x_rec[post == 0] = 0
+
         bpd = bp_decoder(
             self.H,
             channel_probs=ch_probs,
             max_iter=self.max_bp_iter,
             bp_method="product_sum",
         )
-        bpd.decode(np.zeros(self.HALF, dtype=np.uint8))
-        llrs = bpd.log_prob_ratios
-        order = np.argsort(-np.abs(llrs), kind="mergesort")
-        x_dec = (llrs < 0.0).astype(np.uint8)
+        x_dec = bpd.decode(x_rec).astype(np.uint8)
+        lpr = np.clip(bpd.log_prob_ratios, -40.0, 40.0)
+        bpd_probs = 1.0 / (1.0 + np.exp(lpr))
+        conf = 2.0 * np.abs(0.5 - bpd_probs)
+        order = np.argsort(-conf, kind="mergesort")
 
         rec_u8 = gf2_row_reduce_and_solve_packed(self.G_lo[order], self.G_hi[order], x_dec[order], self.k)
         if rec_u8 is None:
