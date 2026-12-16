@@ -30,6 +30,7 @@ PilotBind replaces discrete bit binarization + Polar ECC magnitude embedding (Tr
 - `experiments/sim_verify.py`: Pure-CPU mathematical verification (Theorems 1–3).
 - `experiments/run_sd21_pilot.py`: Real SD 2.1 (`512×512`) head-to-head verification on remote RTX 3090 GPUs.
 - `tests/test_pilotbind.py`: CPU unit tests.
+- `docs/pilotbind_v2_cross_domain_roadmap.md`: Cross-domain breakthroughs and PilotBind v2 / ZK-PilotBind research roadmap.
 
 ## Quick Verification (CPU)
 
