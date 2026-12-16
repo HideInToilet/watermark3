@@ -37,3 +37,14 @@ PilotBind replaces discrete bit binarization + Polar ECC magnitude embedding (Tr
 python -m unittest discover -s tests -v
 python -m experiments.sim_verify
 ```
+
+## Real SD 2.1 (`512×512`) Head-to-Head Verification Summary
+
+See [reports/sd21_v1/sd21_pilot_report.md](reports/sd21_v1/sd21_pilot_report.md) and [pass1_vs_pass2_montage.jpg](reports/sd21_v1/pass1_vs_pass2_montage.jpg) (zero-overlap `cal20 → test20`, Live 150-step Imprint `N=10`, 40-step White-Box PGD without PC, Null-100 COCO photos):
+
+| Arm | Energy $\|z'-z\|^2$ ↓ | Clean ↑ (FFR ↓) | Dist-9 ↑ (Benign FFR ↓) | `AUROC(Dist9 vs Sib)` ↑ | Live Sibling Imprint ↓ | Local 12.5% Heatmap AUROC ↑ | White-Box PGD (No PC, `4/8/12`) ↓ | Null-100 FP ↓ |
+| :--- | ---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `tripwire_appD` | `11,024` | `85.0%` (`15.0%`) | `81.7%` (`8.9%`) | `0.5528` | `8/10` (`80%`) | N/A | *(crop-mismatched)* | `0/100` |
+| `dct_128` (`watermark2`) | `3,179` | `95.0%` (`5.0%`) | `83.9%` (`6.7%`) | `0.8817` | `1/10` (`10%`) | N/A | `80% / 40% / 30%` | `0/100` |
+| **`pilotbind_k1_sscd`** | **`1,755`** | **`100.0%` (`0.0%`)** | **`87.2%` (`0.6%`)** | **`0.9333`** | **`0/10` (`0%`)** | N/A | `80% / 40% / 40%` | **`0/100`** |
+| **`pilotbind_k4_full`** | **`1,746`** | **`95.0%` (`5.0%`)** | `80.6%` (`3.3%`) | **`0.9361`** | **`0/10` (`0%`)** | **`0.793` (Det `0.815`)** | **`0% / 0% / 0%` (0 Lip. viol.)** | **`0/100`** |
