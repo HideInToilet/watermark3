@@ -1,0 +1,140 @@
+{
+  "elapsed_sec": 53.13,
+  "theorem1_exact_gaussian": {
+    "n_releases": 40,
+    "n_coords_total": 655360,
+    "mean": -1.617962255023881e-05,
+    "std": 1.0007932585175903,
+    "skew": 0.0017812933484438768,
+    "excess_kurtosis": -0.006012716730543932,
+    "ks_stat": 0.0009724675140675432,
+    "ks_pvalue": 0.5646733132245465,
+    "off_diag_corr_mean": -0.0007504221497353854,
+    "off_diag_corr_std": 0.15966868893416888,
+    "expected_iid_corr_std": 0.16012815380508713,
+    "cos_z_mean": 0.9465399246539825,
+    "cos_low_r24_mean": 0.9866894626944527,
+    "energy_l2_sq_mean": 1755.8168254161678,
+    "ll_leak_frac_mean": 0.16561141195985615
+  },
+  "theorem2_bussgang_snr_sweep": {
+    "c=0.85": {
+      "sscd": {
+        "bias": 0.021512427989304583,
+        "emp_rmse": 0.041853051305782436,
+        "mean_analytical_se": 0.03215508828144171
+      },
+      "dinov2": {
+        "bias": -0.002395914780622643,
+        "emp_rmse": 0.040473812946737,
+        "mean_analytical_se": 0.03804641354112413
+      },
+      "local_grid": {
+        "bias": 0.00950580385651022,
+        "emp_rmse": 0.02950218222729113,
+        "mean_analytical_se": 0.04253718348901103
+      },
+      "phys_lf": {
+        "bias": -0.009688451644876462,
+        "emp_rmse": 0.03589422120977009,
+        "mean_analytical_se": 0.04253718348901103
+      }
+    },
+    "c=0.60": {
+      "sscd": {
+        "bias": -0.029434250697449104,
+        "emp_rmse": 0.07480890932885377,
+        "mean_analytical_se": 0.06207468922936068
+      },
+      "dinov2": {
+        "bias": -0.027349732810314643,
+        "emp_rmse": 0.05414234476557777,
+        "mean_analytical_se": 0.07344776279840244
+      },
+      "local_grid": {
+        "bias": -0.002300590014748394,
+        "emp_rmse": 0.05569504471818723,
+        "mean_analytical_se": 0.08211709520625401
+      },
+      "phys_lf": {
+        "bias": -0.0679242588955549,
+        "emp_rmse": 0.12425650245069834,
+        "mean_analytical_se": 0.08211709520625401
+      }
+    },
+    "c=0.35": {
+      "sscd": {
+        "bias": 0.04321512827322439,
+        "emp_rmse": 0.1685190947081083,
+        "mean_analytical_se": 0.12492588281354058
+      },
+      "dinov2": {
+        "bias": -0.09658157871191977,
+        "emp_rmse": 0.17427918894958452,
+        "mean_analytical_se": 0.14781429793981185
+      },
+      "local_grid": {
+        "bias": -0.07364270063844787,
+        "emp_rmse": 0.18468532563919118,
+        "mean_analytical_se": 0.1652614091199132
+      },
+      "phys_lf": {
+        "bias": 0.15514132903542246,
+        "emp_rmse": 0.20599027928022476,
+        "mean_analytical_se": 0.1652614091199132
+      }
+    },
+    "c=0.25": {
+      "sscd": {
+        "bias": -0.020150490599191405,
+        "emp_rmse": 0.08066851114372178,
+        "mean_analytical_se": 0.16822895798155507
+      },
+      "dinov2": {
+        "bias": -0.020671758542975538,
+        "emp_rmse": 0.18390406773318282,
+        "mean_analytical_se": 0.19905118744931852
+      },
+      "local_grid": {
+        "bias": -0.06640997384305593,
+        "emp_rmse": 0.1735159022019673,
+        "mean_analytical_se": 0.22254599306936465
+      },
+      "phys_lf": {
+        "bias": 0.045425033624410416,
+        "emp_rmse": 0.2700112554500503,
+        "mean_analytical_se": 0.22254599306936465
+      }
+    }
+  },
+  "theorem3_lipschitz_certificate": {
+    "eps_4": {
+      "violations": 0,
+      "mean_realized": 0.029748685750033692,
+      "mean_certified_bound": 0.05464538243970961,
+      "max_realized": 0.9979317297758127,
+      "max_certified_bound": 1.0
+    },
+    "eps_8": {
+      "violations": 0,
+      "mean_realized": -0.019199346810675356,
+      "mean_certified_bound": 0.03645000168122015,
+      "max_realized": 0.9845201307778306,
+      "max_certified_bound": 1.0
+    },
+    "eps_12": {
+      "violations": 0,
+      "mean_realized": 0.07407165379254965,
+      "mean_certified_bound": 0.18538485576981556,
+      "max_realized": 0.9825996412173179,
+      "max_certified_bound": 1.0
+    },
+    "eps_16": {
+      "violations": 0,
+      "mean_realized": 0.1946663333891604,
+      "mean_certified_bound": 0.29792362065772465,
+      "max_realized": 0.9837848950009906,
+      "max_certified_bound": 1.0
+    }
+  }
+}
