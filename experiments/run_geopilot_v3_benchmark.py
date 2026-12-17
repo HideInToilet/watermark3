@@ -109,8 +109,8 @@ def main():
     parser.add_argument("--sscd", type=str, default="/data2/liyanlei/watermark_research/models/sscd/sscd_disc_mixup.torchscript.pt")
     parser.add_argument("--dinov2", type=str, default="/data2/liyanlei/watermark_research/models/sembind/dinov2-giant")
     parser.add_argument("--null-dir", type=str, default="/data2/liyanlei/watermark_research/datasets/confirmation100_relay_v11/rgb512")
-    parser.add_argument("--out-dir", type=str, default="/data2/liyanlei/watermark3_pilot/v3_geopilot")
-    parser.add_argument("--n-cal", type=int, default=20)
+    parser.add_argument("--out-dir", type=str, default="/data2/liyanlei/watermark3_pilot/v3_1_geopilot")
+    parser.add_argument("--n-cal", type=int, default=24)
     parser.add_argument("--n-test", type=int, default=32)
     parser.add_argument("--n-imprint", type=int, default=12)
     parser.add_argument("--n-null", type=int, default=64)
@@ -361,14 +361,14 @@ def main():
     print(f"  Raw H-PRC immediately decoded {len(decoded_cache)}/{len(eval_queue)}; running FULL blind GPU sync on remaining {len(need_geo_keys)} (incl. ALL {len(null_paths)} COCO Nulls!)...", flush=True)
     cand_lists: Dict[str, List[Dict[str, Any]]] = {}
     for kn in need_geo_keys:
-        sres = hprc.blind_geo_sync_gpu(raw_inv[kn], device="cuda", identity_fast_thresh=12.0, max_candidates=3)
+        sres = hprc.blind_geo_sync_gpu(raw_inv[kn], device="cuda", identity_fast_thresh=12.0, max_candidates=4)
         sync_meta[kn] = {"pose": sres["pose"], "z_bp": sres["z_bp"], "is_identity": sres["is_identity"], "cand_rank": -1}
         cand_lists[kn] = [c for c in sres.get("candidates", []) if (not c["is_identity"]) and c["z_bp"] >= 3.2]
 
-    # Cascaded multi-basin pixel-aligned re-inversion (rank 0 -> rank 1 -> rank 2 ONLY for unresolved images!)
+    # Cascaded multi-basin pixel-aligned re-inversion (rank 0 -> rank 3 ONLY for unresolved images!)
     unresolved = list(need_geo_keys)
     total_reinv = 0
-    for rank_k in range(3):
+    for rank_k in range(4):
         batch_jobs: List[Tuple[str, Path, np.ndarray, np.ndarray, Dict[str, Any]]] = []
         for kn in unresolved:
             cands = cand_lists.get(kn, [])
@@ -389,7 +389,7 @@ def main():
             zhs = sd.invert_batch([Image.open(p).convert("RGB") for _, p, _, _, _ in chunk], steps=50)
             for (kn, al_p, vm16, vm64, cand), zh in zip(chunk, zhs):
                 zh32 = zh.astype(np.float32)
-                vm_h = spatial_mask_to_haar_mask(vm64)
+                vm_h = spatial_mask_to_haar_mask(vm64, majority_ll2=True)
                 dec = hprc.decode_blind_aligned(haar2d_fwd_np(zh32), vmask_16384=vm_h)
                 if dec["detected"]:
                     final_inv[kn] = zh32
@@ -453,6 +453,9 @@ def main():
         # Unified mask: intersect geometric un-warp border mask with automatic synthetic cutout detector (erasing25)!
         vm16_occ = detect_block_occlusion(qf["rgb"], grid=16)
         vm16_comb = vm16_geo & vm16_occ
+        # Spatially-local 2D-Haar advantage: also exclude automatically detected cutout blocks from Haar MIMO!
+        vm64_occ = np.repeat(np.repeat(vm16_occ, 4, axis=0), 4, axis=1)
+        vm64_comb = vm64 & vm64_occ
         v_opp, _, _, keep_frac = physical_opponent_raw_and_descriptor(qf["rgb"], grid=16, valid_mask=vm16_comb)
         v_dino = qf["dino_cls"] @ dino_red
         v_dino = (v_dino - v_dino.mean()) / (float(np.linalg.norm(v_dino - v_dino.mean())) + 1e-12)
@@ -468,14 +471,14 @@ def main():
         }
         o = ch_v3.observe(
             final_inv[kn], int(dec["index_hat"]), dec["sigma_hat"], hprc.k_prng,
-            descs, valid_mask_64x64=vm64, occlusion_meta=ometa,
+            descs, valid_mask_64x64=vm64_comb, occlusion_meta=ometa,
             compute_local_map=kn.startswith("test|Local6.25|"),
         )
         obs_store[kn] = {"sign_detected": True, "index_hat": int(dec["index_hat"]), "z_cw": dec["z_cw"], "z_bp": sync_meta[kn]["z_bp"], "pose": sync_meta[kn]["pose"], **o}
 
-    # Strictly disjoint calibration on cal20 (includes Clean, JPEG25, Blur3, Noise005, Erasing25, Crop90, Regen06!)
+    # Strictly disjoint calibration on cal24 (includes Clean, JPEG25, Blur3, Noise005, Erasing25, Crop90, Regen06!)
     cal_obs = [v for k, v in obs_store.items() if k.startswith("cal|") and v.get("sign_detected") and math.isfinite(v.get("rho_pooled", float("nan")))]
-    th_v3 = calibrate_split_conformal_thresholds(cal_obs, alpha_ffr=0.02, accept_quantile=0.05)
+    th_v3 = calibrate_split_conformal_thresholds(cal_obs, alpha_ffr=0.015, accept_quantile=0.025)
 
     # Evaluate ALL locked test32 conditions!
     sig_conds = ("Clean", "JPEG25", "Blur3", "Noise005", "Resize0.75", "Erasing25", "Regen06")
@@ -547,6 +550,22 @@ def main():
     }
     with open(out_dir / "geopilot_v3_summary.json", "w", encoding="utf-8") as fh:
         json.dump(summary, fh, indent=2)
+    lite_recs = []
+    for kn, o in obs_store.items():
+        sp, cd, fid_s = kn.split("|")
+        vd_info = decide_v2_verdict(o, th_v3) if o.get("sign_detected") else {"verdict": "Unwatermarked", "reason": "no_sign"}
+        lite_recs.append({
+            "split": sp, "cond": cd, "id": int(fid_s),
+            "sign_detected": bool(o.get("sign_detected", False)),
+            "verdict": vd_info["verdict"], "reason": vd_info.get("reason", ""),
+            "rho_pooled": o.get("rho_pooled"), "se_pooled": o.get("se_pooled"),
+            "rho_hat": o.get("rho_hat"), "Z_abs_all": o.get("Z_abs_all"),
+            "Z_abs_core": o.get("Z_abs_core"), "Z_abs_shell": o.get("Z_abs_shell"),
+            "z_bp": o.get("z_bp"), "pose": o.get("pose"),
+            "cand_rank": sync_meta.get(kn, {}).get("cand_rank", -1),
+        })
+    with open(out_dir / "geopilot_v3_records.json", "w", encoding="utf-8") as fh:
+        json.dump(lite_recs, fh, indent=2)
 
     md = [
         "# GeoPilotBind (`PilotBind v3`, `watermark3`) Real SD 2.1 End-to-End Report",

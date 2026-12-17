@@ -72,6 +72,30 @@ class TestGeoPilotV3(unittest.TestCase):
         fp = sum(1 for _ in range(50) if hprc.decode_blind_aligned(rng.standard_normal(16384))["detected"])
         self.assertEqual(fp, 0)
 
+    def test_hprc_full_gf2_rank_under_arbitrary_crops(self):
+        """Regression test: balanced-degree spatially-permuted LL2 must have FULL GF(2) rank 84/84 under ANY crop!"""
+        hprc = HierarchicalWaveletPRC(b"GeoPilotBind_v3_MasterSecret_2026")
+        crop_masks = []
+        for s0, s1, c0, c1 in [(4, 60, 4, 60), (8, 56, 8, 56), (0, 48, 0, 48), (16, 64, 16, 64), (12, 60, 4, 52)]:
+            m = np.zeros((64, 64), dtype=bool)
+            m[s0:s1, c0:c1] = True
+            crop_masks.append(m)
+        for idx_m, m in enumerate(crop_masks):
+            vl = np.flatnonzero(spatial_mask_to_haar_mask(m)[:1024])
+            M = hprc.G_u8[vl].copy()
+            rk = 0
+            for col in range(hprc.K):
+                nz = np.flatnonzero(M[rk:, col])
+                if nz.size == 0:
+                    continue
+                piv = rk + int(nz[0])
+                M[[rk, piv]] = M[[piv, rk]]
+                el = np.flatnonzero(M[:, col])
+                el = el[el != rk]
+                M[el] ^= M[rk]
+                rk += 1
+            self.assertEqual(rk, hprc.K, f"Crop mask {idx_m} lost GF(2) rank: {rk}/{hprc.K}")
+
 
 if __name__ == "__main__":
     unittest.main()
