@@ -32,9 +32,12 @@ PilotBind replaces discrete bit binarization + Polar ECC magnitude embedding (Tr
 - `pilotbind/v2_channel.py`: PilotBind v2 data-driven Eigen-Waterfilling ($O(4)$ cross-channel orthogonal rotations + convex Lagrangian waterfilling), 5G MIMO joint MMSE decorrelation, and FISTA 2D TV-LASSO sparse localization (`4×4` / `8×8`, SD 2.1 & SDXL).
 - `pilotbind/v2_descriptors.py`: Linear Opponent-Color (`Y, O1, O2`) `16×16` Lipschitz physical core & automatic synthetic occlusion masking (`erasing25` fix).
 - `pilotbind/v2_verifier.py`: Correlation-free E-Value multi-channel aggregator + Split-Conformal finite-sample 4-state Benign FFR guarantee + spectral-slope pilot tamper veto.
+- `pilotbind/v3_geopilot.py`: **GeoPilotBind (`PilotBind v3.1`)** — 2-level orthonormal 2D-Haar DWT carrier, full-rank balanced-degree spatially-permuted `LL2`-parented **Hierarchical Wavelet-PRC (`H-PRC`)**, zero-overfitting **Disjoint Split-BP GPU Blind Geometric Synchronizer** (2,670-pose 4-basin cascade), and spatially-masked Haar 5G MIMO + `8×8` 2D TV-LASSO.
 - `experiments/run_pilotbind_v2_benchmark.py`: Head-to-head real GPU benchmark (`PilotBind v1` vs `PilotBind v2` on SD 2.1 + zero-shot SDXL `1024×1024` scaling).
-- `tests/test_pilotbind.py`, `tests/test_pilotbind_v2.py`: CPU unit tests (`10/10` passing).
-- `docs/pilotbind_v2_cross_domain_roadmap.md`: Cross-domain breakthroughs and PilotBind v2 / ZK-PilotBind research roadmap.
+- `experiments/run_geopilot_v3_benchmark.py`: Full real SD 2.1 `cal24 → test32` `GeoPilotBind v3.1` benchmark (7 signal + 6 geometric attacks + 5 forgeries + `6.25%` `8×8` TV-LASSO + full-sync `COCO Null-64`).
+- `experiments/run_geopilot_v3_stress.py`: Extreme & compound geometric attack (`Crop75`, `Rotate+15°`, `Crop90+JPEG50/25`, `Rotate±10°+JPEG50/Blur3`) + 40-step White-Box Joint PGD stress suite.
+- `tests/test_pilotbind.py`, `tests/test_pilotbind_v2.py`, `tests/test_geopilot_v3.py`: CPU unit & regression tests (`13/13` passing).
+- `docs/pilotbind_v2_cross_domain_roadmap.md`: Cross-domain breakthroughs and PilotBind v2 / GeoPilotBind research roadmap.
 
 ## Quick Verification (CPU)
 
@@ -68,3 +71,48 @@ See [reports/v2_benchmark/pilotbind_v2_report.md](reports/v2_benchmark/pilotbind
 | Live Imprint / Reprompt / Scrub / Reflect | `0%` bypass | **`0%` bypass (`AUROC 1.000 / 0.999`)** | Preserved |
 | Real COCO Null FPR | `0/64` | **`0/64`** (SDXL: **`0/16`**) | Zero FP |
 | Zero-Shot SDXL `1024×1024` (`d=65,536`) | N/A | **Clean/JPEG25/Blur3 `10/10` · `6.25%` `8×8` TV-LASSO `AUROC = 0.8946`** | Cross-backbone proven |
+
+
+## GeoPilotBind (`PilotBind v3.1`) — Breaking the Exact-$\mathcal{N}(0, I_d)$ Geometric-Attack Wall
+
+**Core Breakthrough**: Prior exact-$\mathcal{N}(0, I_d)$ multi-query IND\$-CPA diffusion watermarks (PRC, GS++, Tripwire-WM, PilotBind v1/v2) collapse to **`0.0%`** under cropping and rotation because geometric warps break coordinate alignment while fixed synchronization templates/Fourier rings break IND\$-CPA. **GeoPilotBind (`v3.1`)** solves both simultaneously with **zero templates, zero Fourier rings, and exact $\mathcal{N}(0, I_{16384})$ distribution**:
+
+1. **Orthonormal 2-Level 2D-Haar DWT Basis ($O(d)$)**: Spatially local + frequency-separated; `LL2` locked at $\gamma=0$ (`cos_ll2 = 1.000`, lowest Pass-1→2 drift `LPIPS = 0.2892`, `energy = 1,551.8`).
+2. **Full-Rank Balanced-Degree `LL2`-Parented Hierarchical Wavelet-PRC (`H-PRC`, $n=16384, k=84, t=3, \eta=0.01907$)**: Dense invertible GF(2) seed + balanced-degree `LL2` parenting (`degree >= 14`) + spatial `LL2` permutation guarantees full `84/84` GF(2) rank under arbitrary crops/rotations; **Disjoint Split-BP GPU Pose Synchronizer** blindly locks onto unknown `(scale, rotation, tx, ty)` in ~90 ms, followed by neutral-gray `F.affine_grid` pixel unwarp and single re-inversion.
+3. **Spatially-Masked Haar 5G MIMO + `8×8` 2D TV-LASSO + Opponent-Color Lipschitz + E-Value Split-Conformal**: Excludes both geometric un-warp borders and automatically detected synthetic cutouts directly inside the spatially local Haar basis.
+
+### Full Locked `cal24 → test32` Real SD 2.1 Benchmark (`GeoPilotBind v3.1`)
+
+See [reports/v3_1_geopilot/geopilot_v3_report.md](reports/v3_1_geopilot/geopilot_v3_report.md) (`cos_z = 0.9526`, `energy = 1551.8`, `LPIPS = 0.2892`, **`COCO Null-64 = 0/64` under full 2,670-pose 4-basin blind sync**, `Clean vs Imprint AUROC = 0.9948`, `Geo vs Imprint AUROC = 0.9962`, **`6.25%` `8×8` TV-LASSO `AUROC = 0.8695`**):
+
+| Condition (`test32`, `N=32`) | `PilotBind v1` (DCT) | `PilotBind v2` (DCT) | `GeoPilotBind v3.1` Sign Sync | **`GeoPilotBind v3.1` Full Pass** | `v3.1` FFR / Caught |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Clean** ↑ | `93.8%` | `96.9%` | `32/32 (100.0%)` | **`32/32 (100.0%)`** | `0/32 (0.0%)` |
+| **JPEG25** ↑ | `81.2%` | `96.9%` | `31/32 (96.9%)` | **`30/32 (93.8%)`** | `0/32 (0.0%)` |
+| **Blur3** ↑ | `90.6%` | `93.8%` | `32/32 (100.0%)` | **`32/32 (100.0%)`** | `0/32 (0.0%)` |
+| **Noise005** ↑ | `84.4%` | `93.8%` | `32/32 (100.0%)` | **`29/32 (90.6%)`** | `0/32 (0.0%)` |
+| **Resize0.75** ↑ | `93.8%` | `93.8%` | `32/32 (100.0%)` | **`31/32 (96.9%)`** | `0/32 (0.0%)` |
+| **Erasing25** ↑ | `43.8%` (`34.4%` FFR) | `84.4%` | `32/32 (100.0%)` | **`27/32 (84.4%)`** | `2/32 (6.2%)` |
+| **Regen06** ↑ | — | `87.5%` | `32/32 (100.0%)` | **`29/32 (90.6%)`** | `0/32 (0.0%)` |
+| **Crop90** ↑ | `0.0%` | `0.0%` | **`32/32 (100.0%)`** | **`31/32 (96.9%)`** | **`0/32 (0.0%)`** |
+| **Crop80** ↑ | `0.0%` | `0.0%` | **`30/32 (93.8%)`** | **`26/32 (81.2%)`** | **`0/32 (0.0%)`** |
+| **OffCenterCrop80** ↑ | `0.0%` | `0.0%` | **`20/32 (62.5%)`** | **`18/32 (56.2%)`** | **`0/32 (0.0%)`** |
+| **Rotate+10°** ↑ | `0.0%` | `0.0%` | **`32/32 (100.0%)`** | **`31/32 (96.9%)`** | **`0/32 (0.0%)`** |
+| **Rotate-12°** ↑ | `0.0%` | `0.0%` | **`32/32 (100.0%)`** | **`31/32 (96.9%)`** | **`0/32 (0.0%)`** |
+| **Rot+8° + Crop90** ↑ | `0.0%` | `0.0%` | **`30/32 (93.8%)`** | **`27/32 (84.4%)`** | **`0/32 (0.0%)`** |
+| **Imprint (`N=12`) / Reprompt (`N=32`)** ↓ | `0%` | `0%` | `100%` | **`0/12 (0.0%)` / `0/32 (0.0%)`** | **`100% Caught`** |
+| **ScrubMag / ScrubShell / Reflect05** ↓ | `5–15%` leak | `0%` | `100%` | **`0/16` / `0/16` / `0/16` (`0.0%`)** | **`100% Caught`** |
+| **Real `COCO Null-64` (full blind sync)** ↓ | `0/64` | `0/64` | **`0/64`** | **`0/64 (0.0%)`** | — |
+
+### Extreme/Compound Geometric Attacks & 40-Step White-Box Joint PGD Stress Suite (`test16`)
+
+See [reports/v3_1_stress/geopilot_stress_report.md](reports/v3_1_stress/geopilot_stress_report.md) (`COCO Null-32 = 0/32`, **`0/112 (0.0%)` Benign FFR across all 7 conditions**):
+
+- **Clean**: `16/16 (100.0%)`
+- **Rotate+15°**: `16/16 (100.0%)` blind sync → **`15/16 (93.8%)`** full pass (`0/16` FFR)
+- **Crop90 + JPEG50 (Compound)**: `16/16 (100.0%)` blind sync → **`15/16 (93.8%)`** full pass (`0/16` FFR)
+- **Rotate-10° + Blur3 (Compound)**: `15/16 (93.8%)` blind sync → **`15/16 (93.8%)`** full pass (`0/16` FFR)
+- **Rotate+10° + JPEG50 (Compound)**: `14/16 (87.5%)` blind sync → **`14/16 (87.5%)`** full pass (`0/16` FFR)
+- **Crop75 (44% area destroyed)**: `12/16 (75.0%)` blind sync → **`10/16 (62.5%)`** full pass (`0/16` FFR)
+- **Crop90 + JPEG25**: `7/16 (43.8%)` full pass (`0/16` FFR)
+- **40-step Adaptive White-Box Joint PGD (`eps = 4, 8, 12/255`, `N=10`, zero PC)**: SSCD-only bypassed `29/30` (`mean 0.569/0.759/0.837`), while Opponent-Color Lipschitz core stayed at **`-0.017 / +0.018 / +0.058`** with **`0/30` Lipschitz violations**.
