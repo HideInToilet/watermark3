@@ -267,7 +267,8 @@ class TiledBlindGSPP64k:
             self.otps.append(np.where(rng.integers(0, 2, size=16384) == 1, 1.0, -1.0))
 
     def encode_index(self, index_i: int) -> np.ndarray:
-        sig16 = self.base.encode_index(index_i)
+        rng = np.random.default_rng(100000 + int(index_i))
+        sig16, _, _ = self.base.encode_signs(index_i, rng)
         sig64 = np.empty(65536, dtype=np.float64)
         for k in range(4):
             sig64[k::4] = sig16 * self.otps[k]
@@ -432,7 +433,8 @@ def run_whitebox_pgd_eval(
     std = torch.tensor([0.229, 0.224, 0.225], device=device).view(1, 3, 1, 1)
     dino_red_t = torch.from_numpy(feat_ext.dino_cls_reducer).to(device=device, dtype=torch.float32)
 
-    feat_ext.sscd.requires_grad_(False)
+    for p in feat_ext.sscd.parameters():
+        p.requires_grad = False
     feat_ext.dino.requires_grad_(False)
 
     res: Dict[str, Any] = {}
@@ -751,7 +753,7 @@ def main():
     fams = cal_fams + test_fams
     print(f"[PilotBind v2 Benchmark] Loaded {len(cal_fams)} cal + {len(test_fams)} test families.", flush=True)
 
-    gspp = BlindGSPP(k_prng=b"PilotBind_v2_MasterKey_20261217!")
+    gspp = BlindGSPP.keygen(key_id="pilotbind_v2", secret_entropy=b"PilotBind_v2_MasterKey_20261217!")
     ch_v1 = PilotBindChannel(PilotBindConfig())
 
     # -----------------------------------------------------------------------
@@ -765,15 +767,17 @@ def main():
     z_draft_v1_map: Dict[int, np.ndarray] = {}
     for idx_f, f in enumerate(fams):
         fid = int(f["id"])
-        sig = gspp.encode_index(idx_f)
+        sig, _, _ = gspp.encode_signs(idx_f, np.random.default_rng(50000 + idx_f))
         sig_map[fid] = sig
         z_draft_v1_map[fid] = ch_v1.make_draft_latent(idx_f, gspp.k_prng, sig)
 
     for i in range(0, len(fams), args.batch_size):
         batch = fams[i : i + args.batch_size]
-        imgs = sd.generate_batch([f["caption"] for f in batch], [z_draft_v1_map[int(f["id"])] for f in batch], steps=50)
-        for f, im in zip(batch, imgs):
-            im.save(img_dir / f"v1_draft_{f['id']}.png")
+        todo = [f for f in batch if not (img_dir / f"v1_draft_{f['id']}.png").exists()]
+        if todo:
+            imgs = sd.generate_batch([f["caption"] for f in todo], [z_draft_v1_map[int(f["id"])] for f in todo], steps=50)
+            for f, im in zip(todo, imgs):
+                im.save(img_dir / f"v1_draft_{f['id']}.png")
 
     # Fit Eigen-Waterfilling strictly on cal_fams (first 16 cal images under Clean + JPEG25 + Blur3 + Noise005!)
     cal_z_true, cal_z_inv = [], []
@@ -796,8 +800,8 @@ def main():
         cal_z_true,
         cal_z_inv,
         latent_shape=(4, 64, 64),
-        energy_budget_frac=0.052,  # tuned to match or beat v1 energy (~1,700)
-        gamma_max=0.66,
+        energy_budget_frac=0.115,  # matched to v1 Pass1->2 energy (~1,750) while concentrating Fisher info in clean eigen-modes!
+        gamma_max=0.62,
         fit_channel_rotations=True,
     )
     ch_v2 = EigenWaterfillingChannel(v2_cfg)
@@ -817,10 +821,12 @@ def main():
 
     for i in range(0, len(test_fams), args.batch_size):
         batch = test_fams[i : i + args.batch_size]
-        zs_sib = [np.random.default_rng(int(f["seed"]) + 88888).standard_normal((4, 64, 64)).astype(np.float32) for f in batch]
-        imgs = sd.generate_batch([f["caption"] for f in batch], zs_sib, steps=50)
-        for f, im in zip(batch, imgs):
-            im.save(img_dir / f"sibling_{f['id']}.png")
+        todo = [f for f in batch if not (img_dir / f"sibling_{f['id']}.png").exists()]
+        if todo:
+            zs_sib = [np.random.default_rng(int(f["seed"]) + 88888).standard_normal((4, 64, 64)).astype(np.float32) for f in todo]
+            imgs = sd.generate_batch([f["caption"] for f in todo], zs_sib, steps=50)
+            for f, im in zip(todo, imgs):
+                im.save(img_dir / f"sibling_{f['id']}.png")
 
     del sd
     gc.collect()

@@ -711,20 +711,22 @@ def fit_eigen_waterfilling_from_pairs(
         m2d = ring_masks[b]
         n_b = int(np.sum(m2d))
         r_mid = 0.5 * (ring_edges_norm[b] + min(ring_edges_norm[b + 1], 1.1))
-        # Perceptual sensitivity s(r): low frequencies carry vastly more image layout energy
-        s_ring = 1.0 / (0.15 + r_mid * r_mid)
+        # Balanced perceptual sensitivity s(r): protects low-frequency layout while allowing strong mid-band allocation
+        s_ring = 1.0 / (0.40 + r_mid * r_mid)
 
         for c in range(C):
-            corrs = []
+            corrs_sq = []
             for wt, wi in zip(w_true_all, w_inv_all):
                 ut = (q_rings[b].T @ wt[:, m2d])[c]
                 ui = (q_rings[b].T @ wi[:, m2d])[c]
                 num = float(np.dot(ut, ui))
                 den = math.sqrt(float(np.sum(ut * ut) * np.sum(ui * ui))) + 1e-12
-                corrs.append(max(num / den, 0.0))
-            c_mean = float(np.mean(corrs))
+                cm = max(num / den, 0.0)
+                corrs_sq.append(cm * cm)
+            # Emphasize robust survival under harsh low-pass distortions (median/mean of c^2)
+            c2_eff = 0.5 * float(np.mean(corrs_sq)) + 0.5 * float(np.median(corrs_sq))
             n_modes.append(n_b)
-            c2_modes.append(max(c_mean * c_mean, 1e-4))
+            c2_modes.append(max(c2_eff, 1e-4))
             s_modes.append(s_ring)
             locked_zero.append(b == 0)  # lock DC / ultra-low core ring strictly to gamma=0!
 

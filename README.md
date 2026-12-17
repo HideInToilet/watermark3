@@ -29,7 +29,11 @@ PilotBind replaces discrete bit binarization + Polar ECC magnitude embedding (Tr
 - `pilotbind/baselines.py`: Head-to-head `Tripwire-WM Appendix D` and `DCT-128` comparators.
 - `experiments/sim_verify.py`: Pure-CPU mathematical verification (Theorems 1–3).
 - `experiments/run_sd21_pilot.py`: Real SD 2.1 (`512×512`) head-to-head verification on remote RTX 3090 GPUs.
-- `tests/test_pilotbind.py`: CPU unit tests.
+- `pilotbind/v2_channel.py`: PilotBind v2 data-driven Eigen-Waterfilling ($O(4)$ cross-channel orthogonal rotations + convex Lagrangian waterfilling), 5G MIMO joint MMSE decorrelation, and FISTA 2D TV-LASSO sparse localization (`4×4` / `8×8`, SD 2.1 & SDXL).
+- `pilotbind/v2_descriptors.py`: Linear Opponent-Color (`Y, O1, O2`) `16×16` Lipschitz physical core & automatic synthetic occlusion masking (`erasing25` fix).
+- `pilotbind/v2_verifier.py`: Correlation-free E-Value multi-channel aggregator + Split-Conformal finite-sample 4-state Benign FFR guarantee + spectral-slope pilot tamper veto.
+- `experiments/run_pilotbind_v2_benchmark.py`: Head-to-head real GPU benchmark (`PilotBind v1` vs `PilotBind v2` on SD 2.1 + zero-shot SDXL `1024×1024` scaling).
+- `tests/test_pilotbind.py`, `tests/test_pilotbind_v2.py`: CPU unit tests (`10/10` passing).
 - `docs/pilotbind_v2_cross_domain_roadmap.md`: Cross-domain breakthroughs and PilotBind v2 / ZK-PilotBind research roadmap.
 
 ## Quick Verification (CPU)
@@ -49,3 +53,18 @@ See [reports/sd21_v1/sd21_pilot_report.md](reports/sd21_v1/sd21_pilot_report.md)
 | `dct_128` (`watermark2`) | `3,179` | `95.0%` (`5.0%`) | `83.9%` (`6.7%`) | `0.8817` | `1/10` (`10%`) | N/A | `80% / 40% / 30%` | `0/100` |
 | **`pilotbind_k1_sscd`** | **`1,755`** | **`100.0%` (`0.0%`)** | **`87.2%` (`0.6%`)** | **`0.9333`** | **`0/10` (`0%`)** | N/A | `80% / 40% / 40%` | **`0/100`** |
 | **`pilotbind_k4_full`** | **`1,746`** | **`95.0%` (`5.0%`)** | `80.6%` (`3.3%`) | **`0.9361`** | **`0/10` (`0%`)** | **`0.793` (Det `0.815`)** | **`0% / 0% / 0%` (0 Lip. viol.)** | **`0/100`** |
+
+## PilotBind v2 vs v1 Head-to-Head + Zero-Shot SDXL (`1024×1024`) Scaling
+
+See [reports/v2_benchmark/pilotbind_v2_report.md](reports/v2_benchmark/pilotbind_v2_report.md) (locked `cal24 → test32`, matched Pass-1→2 energy `1755 vs 1768`, `cos_z = 0.946`):
+
+| Metric (SD 2.1 `test32`) | `PilotBind v1` | **`PilotBind v2`** | Delta |
+| :--- | :---: | :---: | :---: |
+| Clean (`WM` ↑ / Benign `FFR` ↓) | `93.8%` (`6.3%` FFR) | **`96.9%` (`0.0%` FFR)** | **+3.1 pp · 0% FFR** |
+| Dist-9 Pooled (`WM` ↑ / Benign `FFR` ↓) | `74.7%` (`8.3%` FFR) | **`82.6%` (`0.0%` FFR)** | **+7.9 pp · 0% FFR** |
+| JPEG25 | `81.2%` (`6.3%` FFR) | **`96.9%` (`0.0%` FFR)** | **+15.7 pp** |
+| Blur3 / Noise005 | `90.6% / 84.4%` | **`93.8% / 93.8%` (`0%` FFR)** | **+3.2 / +9.4 pp** |
+| Erasing25 (25% Cutout) | `43.8%` (`34.4%` FFR) | **`84.4%` (`0.0%` FFR)** | **+40.6 pp · 0% FFR** |
+| Live Imprint / Reprompt / Scrub / Reflect | `0%` bypass | **`0%` bypass (`AUROC 1.000 / 0.999`)** | Preserved |
+| Real COCO Null FPR | `0/64` | **`0/64`** (SDXL: **`0/16`**) | Zero FP |
+| Zero-Shot SDXL `1024×1024` (`d=65,536`) | N/A | **Clean/JPEG25/Blur3 `10/10` · `6.25%` `8×8` TV-LASSO `AUROC = 0.8946`** | Cross-backbone proven |
