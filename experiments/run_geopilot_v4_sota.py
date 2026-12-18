@@ -94,8 +94,8 @@ class FeatureExtractorV4:
         ])
         self.dino_proc = AutoImageProcessor.from_pretrained(dinov2_path, local_files_only=True)
         self.dino = AutoModel.from_pretrained(dinov2_path, torch_dtype=torch.float16, local_files_only=True).to(self.device).eval()
-        self.dino_global_reducer = make_ortho_reducer(1536, 256, seed=4201)
-        self.dino_cell8_reducer = make_ortho_reducer(1536, 64, seed=4203)
+        self.dino_global_reducer = make_ortho_reducer(1536, 256, tag="v4_dino_global")
+        self.dino_cell8_reducer = make_ortho_reducer(1536, 64, tag="v4_dino_cell8")
 
     def extract_batch(self, imgs: List[Image.Image], batch_size: int = 16) -> List[Dict[str, Any]]:
         torch = self.torch
@@ -169,14 +169,14 @@ class SemBindGSPPAdapter:
     """Official SemBind (ICML 2026) applied to BlindGSPP (half-coordinate keyed semantic sign mask)."""
 
     def __init__(self, master_key: bytes):
-        self.gspp = BlindGSPP(master_key, key_id="sembind_gspp")
+        self.gspp = BlindGSPP.keygen(key_id="sembind_gspp", secret_entropy=master_key)
         rng = np.random.default_rng(int.from_bytes(hashlib.sha256(master_key + b"|sembind_perm").digest()[:16], "big"))
         self.perm = rng.permutation(16384)
         self.half_idx = self.perm[:8192]
 
     def _mask_signs(self, code1024: np.ndarray) -> np.ndarray:
         m = np.ones(16384, dtype=np.float64)
-        tiled = np.tile(np.where(code1024.reshape(-1)[:1024] == 1, 1.0, -1.0), 8)  # 8192
+        tiled = np.tile(np.where(code1024.reshape(-1)[:1024] == 1, -1.0, 1.0), 8)  # 8192
         m[self.half_idx] = tiled
         return m
 
@@ -189,7 +189,7 @@ class SemBindGSPPAdapter:
     def verify(self, z_hat: np.ndarray, query_code1024: np.ndarray) -> Dict[str, Any]:
         w_unmasked = z_hat.reshape(-1).astype(np.float64) * self._mask_signs(query_code1024)
         dec = self.gspp.decode_blind(w_unmasked)
-        return {"accepted": bool(dec["detected"]), "verdict": "Watermarked" if dec["detected"] else "Unwatermarked", "score": float(dec.get("z_cw", 0.0))}
+        return {"accepted": bool(dec["detected"]), "verdict": "Watermarked" if dec["detected"] else "Unwatermarked", "score": float(dec.get("gs_maj_match", 0))}
 
 
 # ---------------------------------------------------------------------------
@@ -558,7 +558,7 @@ def main():
         fd = feat_map[kn]
         descs, meta = build_v4_descriptor_bundle(
             fd["sscd"], fd["patch_toks"], fd["cells8"], fd["rgb"],
-            dino_reducer=make_ortho_reducer(1536, 256, seed=4201),
+            dino_reducer=make_ortho_reducer(1536, 256, tag="v4_dino_global"),
             geo_valid_mask_16=rec["vm16"],
             auto_occlusion_mask=True,
         )
@@ -635,7 +635,7 @@ def main():
 
         # --- 2A. Tripwire-WM (Appendix D, Official SemBind-128 Hasher) ---
         print("[Baseline 1/3] Running Tripwire-WM (Appendix D, SemBind-128) on identical cal24->test32...", flush=True)
-        tw_gspp = BlindGSPP(b"FairSOTA_Tripwire_MasterKey_2026", key_id="tw_fair")
+        tw_gspp = BlindGSPP.keygen(key_id="tw_fair", secret_entropy=b"FairSOTA_Tripwire_MasterKey_2026")
         tw_base = PolarMagnitudeBaseline("tripwire_appD")
         sd = SD21Engine(args.sd21, device="cuda")
         tw_sigs, tw_z_draft = {}, {}
