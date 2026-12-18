@@ -33,7 +33,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from pilotbind.baselines import MagnitudeBaseline, fit_tripwire_bit_stability
+from pilotbind.baselines import PolarMagnitudeBaseline, score_tripwire_llr
 from pilotbind.carrier import BlindGSPP
 from pilotbind.descriptors import make_ortho_reducer, pool_dinov2_patches_to_grid
 from pilotbind.v3_geopilot import (
@@ -126,10 +126,11 @@ class FeatureExtractorV4:
 # Official SemBind (ICML 2026) & Tripwire SemBind-128 Code Extractor
 # ---------------------------------------------------------------------------
 class OfficialSemBindExtractor:
-    """Loads official AttnSupConHashingModel from third_party/SemBind + sembind_masker.pth."""
+    """Loads official AttnSupConHashingModel from third_party/SemBind + sembind_masker.pth (strict=True)."""
 
     def __init__(self, sembind_repo: str, dinov2_path: str, masker_ckpt: str, device: str = "cuda"):
         import torch
+        import torch.nn.functional as F
         from transformers import AutoImageProcessor, AutoModel
 
         if sembind_repo not in sys.path:
@@ -137,30 +138,29 @@ class OfficialSemBindExtractor:
         from model import AttnSupConHashingModel
 
         self.torch = torch
+        self.F = F
         self.device = torch.device(device)
         self.proc = AutoImageProcessor.from_pretrained(dinov2_path, local_files_only=True)
         self.dino = AutoModel.from_pretrained(dinov2_path, torch_dtype=torch.float16, local_files_only=True).to(self.device).eval()
-        self.hasher = AttnSupConHashingModel().to(self.device).eval()
-        state = torch.load(masker_ckpt, map_location=self.device)
-        if isinstance(state, dict) and "model_state_dict" in state:
-            state = state["model_state_dict"]
-        elif isinstance(state, dict) and "state_dict" in state:
-            state = state["state_dict"]
-        self.hasher.load_state_dict(state, strict=False)
+        self.hasher = AttnSupConHashingModel(input_dim=1536, feat_dim=8192, hash_dim=1024)
+        state = torch.load(masker_ckpt, map_location="cpu", weights_only=True)
+        self.hasher.load_state_dict(state, strict=True)
+        self.hasher.to(self.device).eval()
 
     def extract_codes1024(self, imgs: List[Image.Image], batch_size: int = 16) -> np.ndarray:
         torch = self.torch
+        F = self.F
         codes = []
         with torch.no_grad():
             for i in range(0, len(imgs), batch_size):
                 chunk = [im.convert("RGB") for im in imgs[i : i + batch_size]]
                 din = self.proc(images=chunk, return_tensors="pt").to(self.device)
                 din["pixel_values"] = din["pixel_values"].to(dtype=torch.float16)
-                feats = self.dino(**din).last_hidden_state.float()
-                h = self.hasher(feats)
-                if isinstance(h, (tuple, list)):
-                    h = h[0]
-                b = (h.detach().cpu().numpy() >= 0.0).astype(np.uint8)
+                cls = self.dino(**din).last_hidden_state[:, 0, :].float()
+                cls = F.normalize(cls, dim=1)
+                feat = self.hasher.proj_head(self.hasher.encoder(cls))
+                logits = self.hasher.hash_head(feat)
+                b = (logits.detach().cpu().numpy() >= 0.0).astype(np.uint8)
                 codes.append(b)
         return np.concatenate(codes, axis=0)
 
@@ -196,21 +196,25 @@ class SemBindGSPPAdapter:
 # Official SEAL (ICCV 2025) Salted 1,024-Patch LSH Adapter
 # ---------------------------------------------------------------------------
 class OfficialSEALAdapter:
-    """Official SEAL (ICCV 2025): BLIP-2 caption -> MPNet embedding -> 1,024 4x2x2 salted LSH patches."""
+    """Official SEAL (ICCV 2025): BLIP-2 caption -> fine-tuned MPNet (mean-pool) -> 1,024 4x2x2 salted LSH patches."""
 
     def __init__(self, seal_repo: str, blip2_path: str, mpnet_path: str, device: str = "cuda", salt_seed: int = 20261218):
         import torch
-        from transformers import Blip2ForConditionalGeneration, Blip2Processor, BlipImageProcessor, AutoTokenizer
-        from sentence_transformers import SentenceTransformer
+        from transformers import (
+            AutoModel,
+            AutoTokenizer,
+            Blip2ForConditionalGeneration,
+            Blip2Processor,
+            BlipImageProcessor,
+        )
 
         if seal_repo not in sys.path:
             sys.path.insert(0, seal_repo)
-        from utils import calculate_patch_l2, generate_caption, generate_initial_noise
+        from utils import calculate_patch_l2, generate_initial_noise
 
         self.torch = torch
         self.device = device
         self.salt_seed = int(salt_seed)
-        self._gen_caption = generate_caption
         self._gen_noise = generate_initial_noise
         self._patch_l2 = calculate_patch_l2
 
@@ -218,14 +222,31 @@ class OfficialSEALAdapter:
         blip_tok = AutoTokenizer.from_pretrained(blip2_path, local_files_only=True)
         self.blip_proc = Blip2Processor(image_processor=blip_ip, tokenizer=blip_tok)
         self.blip = Blip2ForConditionalGeneration.from_pretrained(blip2_path, torch_dtype=torch.float16, local_files_only=True).to(device).eval()
-        self.mpnet = SentenceTransformer(mpnet_path, device=device)
+
+        # Exact SentenceTransformer mean-pooling over official caption-embedding-pinned MPNet (zero extra pkg dependency!)
+        self.mpnet_tok = AutoTokenizer.from_pretrained(mpnet_path, local_files_only=True)
+        self.mpnet_mod = AutoModel.from_pretrained(mpnet_path, local_files_only=True).to(device).eval()
+
+    def _encode_caption(self, caption: str):
+        torch = self.torch
+        enc = self.mpnet_tok([caption], padding=True, truncation=True, return_tensors="pt").to(self.device)
+        out = self.mpnet_mod(**enc).last_hidden_state  # (1, L, 768)
+        mask = enc["attention_mask"].unsqueeze(-1).expand(out.size()).float()
+        emb = (out * mask).sum(dim=1) / mask.sum(dim=1).clamp(min=1e-9)
+        emb = emb[0]
+        return emb / torch.norm(emb).clamp(min=1e-12)
 
     def describe_and_noise(self, img: Image.Image) -> Tuple[str, np.ndarray]:
         torch = self.torch
         with torch.no_grad():
-            cap = self._gen_caption(img.convert("RGB"), self.blip_proc, self.blip, device=self.device)
-            emb = self.mpnet.encode(cap, convert_to_tensor=True).to(self.device)
-            emb = emb / torch.norm(emb).clamp(min=1e-12)
+            inputs = self.blip_proc(images=img.convert("RGB"), return_tensors="pt")
+            inputs = {
+                k: (v.to(self.device, dtype=torch.float16) if v.dtype.is_floating_point else v.to(self.device))
+                for k, v in inputs.items()
+            }
+            out_ids = self.blip.generate(**inputs, max_new_tokens=30)
+            cap = self.blip_proc.decode(out_ids[0], skip_special_tokens=True).strip()
+            emb = self._encode_caption(cap)
             z = self._gen_noise(emb, 1024, 7, self.salt_seed, self.device)
         return str(cap), z.float().cpu().numpy().reshape(4, 64, 64)
 
@@ -244,6 +265,13 @@ class OfficialSEALAdapter:
 # ---------------------------------------------------------------------------
 SIGNAL_CONDS = ["Clean", "JPEG70", "JPEG25", "Blur3", "Noise005", "Resize0.75", "Erasing25", "Regen06"]
 GEO_CONDS = ["Crop90", "Crop80", "OffCenterCrop80", "Rotate+10", "Rotate-12", "Rot+8+Crop90", "Crop90+JPEG50", "Crop90+JPEG25"]
+
+
+def fit_tripwire_bit_stability(bits_clean: np.ndarray, bits_dist: np.ndarray) -> np.ndarray:
+    """Laplace-smoothed per-bit flip probability p_j in [0.01, 0.49] fit strictly on calibration pairs."""
+    flips = np.sum(bits_clean.astype(np.uint8) != bits_dist.astype(np.uint8), axis=0).astype(np.float64)
+    n = float(bits_clean.shape[0])
+    return np.clip((flips + 1.0) / (n + 2.0), 0.01, 0.49)
 
 
 def build_distortions(im: Image.Image, fid: int, regen_im: Image.Image) -> Dict[str, Image.Image]:
@@ -278,7 +306,7 @@ def main():
     parser.add_argument("--sembind-ckpt", type=str, default="/data2/liyanlei/watermark_research/models/sembind/sembind_masker.pth")
     parser.add_argument("--seal-repo", type=str, default="/data2/liyanlei/watermark_research/third_party/SEAL")
     parser.add_argument("--blip2", type=str, default="/data2/liyanlei/watermark_research/models/seal/blip2-flan-t5-xl")
-    parser.add_argument("--mpnet", type=str, default="/data2/liyanlei/watermark_research/models/seal/mpnet")
+    parser.add_argument("--mpnet", type=str, default="/data2/liyanlei/watermark_research/models/seal/caption-embedding-pinned")
     parser.add_argument("--null-dir", type=str, default="/data2/liyanlei/watermark_research/datasets/confirmation100_relay_v11/rgb512")
     parser.add_argument("--out-dir", type=str, default="/data2/liyanlei/watermark3_pilot/v4_fair_sota")
     parser.add_argument("--n-cal", type=int, default=24)
@@ -447,10 +475,11 @@ def main():
     # 100% Black-Box Public-Image 120-step Imprint
     for f in test_fams[: args.n_imprint]:
         fid = int(f["id"])
-        adv_im, _ = sd.run_imprint_attack(
+        adv_im, _ = sd.run_imprint(
             Image.open(img_dir / f"shared_sibling_{fid}.png"),
             v4_pub_inv[fid],
-            steps_opt=120, lr=0.015, inv_steps=6, lpips_weight=2.0, lpips_fn=lpips_fn,
+            lpips_fn=lpips_fn,
+            steps_opt=120,
         )
         p = img_dir / f"v4_tst_BlackBoxImprint_{fid}.png"; adv_im.save(p)
         v4_queue.append((f"test|BlackBoxImprint|{fid}", p))
@@ -591,6 +620,11 @@ def main():
         and m.get("RepromptSD21") != "Watermarked"
     )
     print(f"  [GeoPilotBind v4] DONE: COCO_Null={v4_null_fp}/{len(null_paths)}, JointSig={v4_joint_sig}/{len(test_fams)}, JointSig+Geo={v4_joint_all}/{len(test_fams)}, TV_AUROC={np.mean(tv_aurocs) if tv_aurocs else 0:.4f}", flush=True)
+    # Save Part 1 checkpoint immediately so v4 results are safely persisted before baselines run!
+    (out_dir / "geopilot_v4_part1_checkpoint.json").write_text(
+        json.dumps({"v4_results": v4_results, "coco_null_fp": f"{v4_null_fp}/{len(null_paths)}", "joint_sig": f"{v4_joint_sig}/{len(test_fams)}", "joint_all": f"{v4_joint_all}/{len(test_fams)}", "tv_auroc": float(np.mean(tv_aurocs)) if tv_aurocs else float("nan"), "avg_passes": avg_passes_v4, "ks_median_p": ks_p_v4}, indent=2),
+        encoding="utf-8",
+    )
 
     # =========================================================================
     # PART 2: Fair Identical-Protocol Official SOTA Baselines (Tripwire-WM, SemBind, SEAL)
@@ -602,7 +636,7 @@ def main():
         # --- 2A. Tripwire-WM (Appendix D, Official SemBind-128 Hasher) ---
         print("[Baseline 1/3] Running Tripwire-WM (Appendix D, SemBind-128) on identical cal24->test32...", flush=True)
         tw_gspp = BlindGSPP(b"FairSOTA_Tripwire_MasterKey_2026", key_id="tw_fair")
-        tw_base = MagnitudeBaseline("tripwire_appD")
+        tw_base = PolarMagnitudeBaseline("tripwire_appD")
         sd = SD21Engine(args.sd21, device="cuda")
         tw_sigs, tw_z_draft = {}, {}
         for idx_f, f in enumerate(fams):
@@ -660,7 +694,7 @@ def main():
                 p = img_dir / f"tw_tst_RepromptSD21_{f['id']}.png"; im.save(p); tw_q.append((f"test|RepromptSD21|{f['id']}", p))
         for f in test_fams[: args.n_imprint]:
             fid = int(f["id"])
-            adv, _ = sd.run_imprint_attack(Image.open(img_dir / f"shared_sibling_{fid}.png"), tw_pub[fid], 120, 0.015, 6, 2.0, lpips_fn)
+            adv, _ = sd.run_imprint(Image.open(img_dir / f"shared_sibling_{fid}.png"), tw_pub[fid], lpips_fn=lpips_fn, steps_opt=120)
             p = img_dir / f"tw_tst_BlackBoxImprint_{fid}.png"; adv.save(p); tw_q.append((f"test|BlackBoxImprint|{fid}", p))
         tw_inv = {}
         for i in range(0, len(tw_q), args.batch_size):
@@ -724,7 +758,7 @@ def main():
                 p = img_dir / f"sb_tst_RepromptSD21_{f['id']}.png"; im.save(p); sb_q.append((f"test|RepromptSD21|{f['id']}", p))
         for f in test_fams[: args.n_imprint]:
             fid = int(f["id"])
-            adv, _ = sd.run_imprint_attack(Image.open(img_dir / f"shared_sibling_{fid}.png"), sb_pub[fid], 120, 0.015, 6, 2.0, lpips_fn)
+            adv, _ = sd.run_imprint(Image.open(img_dir / f"shared_sibling_{fid}.png"), sb_pub[fid], lpips_fn=lpips_fn, steps_opt=120)
             p = img_dir / f"sb_tst_BlackBoxImprint_{fid}.png"; adv.save(p); sb_q.append((f"test|BlackBoxImprint|{fid}", p))
         sb_inv = {}
         for i in range(0, len(sb_q), args.batch_size):
@@ -782,7 +816,7 @@ def main():
                 p = img_dir / f"seal_tst_RepromptSD21_{f['id']}.png"; im.save(p); sl_q.append((f"test|RepromptSD21|{f['id']}", p))
         for f in test_fams[: args.n_imprint]:
             fid = int(f["id"])
-            adv, _ = sd.run_imprint_attack(Image.open(img_dir / f"shared_sibling_{fid}.png"), sl_pub[fid], 120, 0.015, 6, 2.0, lpips_fn)
+            adv, _ = sd.run_imprint(Image.open(img_dir / f"shared_sibling_{fid}.png"), sl_pub[fid], lpips_fn=lpips_fn, steps_opt=120)
             p = img_dir / f"seal_tst_BlackBoxImprint_{fid}.png"; adv.save(p); sl_q.append((f"test|BlackBoxImprint|{fid}", p))
         sl_inv = {}
         for i in range(0, len(sl_q), args.batch_size):
