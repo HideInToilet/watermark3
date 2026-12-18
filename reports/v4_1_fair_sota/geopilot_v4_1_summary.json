@@ -1,0 +1,213 @@
+{
+  "protocol": {
+    "n_cal": 24,
+    "n_test": 32,
+    "n_imprint": 12,
+    "n_null": 64,
+    "avg_passes_v4": 2.518,
+    "v4_verify_sec_per_img": 1.672,
+    "elapsed_sec": 5088.1
+  },
+  "geopilot_v4": {
+    "mean_cos_z": 0.9575,
+    "mean_cos_ll2": 1.0,
+    "mean_energy": 1394.1,
+    "ks_normality_median_p": 0.5474,
+    "coco_null_fp": "0/64",
+    "local_625_tv_auroc": 0.7857,
+    "joint_signal_reprompt": "21/32",
+    "joint_signal_geo_reprompt": "17/32",
+    "test32": {
+      "Clean": {
+        "n": 32,
+        "sign_sync": 32,
+        "wm": 32,
+        "wm_rate": 1.0,
+        "forged": 0,
+        "forged_rate": 0.0,
+        "mean_rho": 0.8164
+      },
+      "JPEG70": {
+        "n": 32,
+        "sign_sync": 32,
+        "wm": 32,
+        "wm_rate": 1.0,
+        "forged": 0,
+        "forged_rate": 0.0,
+        "mean_rho": 0.8086
+      },
+      "JPEG25": {
+        "n": 32,
+        "sign_sync": 31,
+        "wm": 31,
+        "wm_rate": 0.9688,
+        "forged": 0,
+        "forged_rate": 0.0,
+        "mean_rho": 0.7962
+      },
+      "Blur3": {
+        "n": 32,
+        "sign_sync": 32,
+        "wm": 32,
+        "wm_rate": 1.0,
+        "forged": 0,
+        "forged_rate": 0.0,
+        "mean_rho": 0.8012
+      },
+      "Noise005": {
+        "n": 32,
+        "sign_sync": 32,
+        "wm": 32,
+        "wm_rate": 1.0,
+        "forged": 0,
+        "forged_rate": 0.0,
+        "mean_rho": 0.7846
+      },
+      "Resize0.75": {
+        "n": 32,
+        "sign_sync": 32,
+        "wm": 32,
+        "wm_rate": 1.0,
+        "forged": 0,
+        "forged_rate": 0.0,
+        "mean_rho": 0.8138
+      },
+      "Erasing25": {
+        "n": 32,
+        "sign_sync": 32,
+        "wm": 22,
+        "wm_rate": 0.6875,
+        "forged": 3,
+        "forged_rate": 0.0938,
+        "mean_rho": 0.6537
+      },
+      "Regen06": {
+        "n": 32,
+        "sign_sync": 32,
+        "wm": 31,
+        "wm_rate": 0.9688,
+        "forged": 0,
+        "forged_rate": 0.0,
+        "mean_rho": 0.8039
+      },
+      "Crop90": {
+        "n": 32,
+        "sign_sync": 32,
+        "wm": 32,
+        "wm_rate": 1.0,
+        "forged": 0,
+        "forged_rate": 0.0,
+        "mean_rho": 0.7835
+      },
+      "Crop80": {
+        "n": 32,
+        "sign_sync": 31,
+        "wm": 28,
+        "wm_rate": 0.875,
+        "forged": 0,
+        "forged_rate": 0.0,
+        "mean_rho": 0.7436
+      },
+      "OffCenterCrop80": {
+        "n": 32,
+        "sign_sync": 23,
+        "wm": 21,
+        "wm_rate": 0.6562,
+        "forged": 0,
+        "forged_rate": 0.0,
+        "mean_rho": 0.7518
+      },
+      "Rotate+10": {
+        "n": 32,
+        "sign_sync": 32,
+        "wm": 32,
+        "wm_rate": 1.0,
+        "forged": 0,
+        "forged_rate": 0.0,
+        "mean_rho": 0.7887
+      },
+      "Rotate-12": {
+        "n": 32,
+        "sign_sync": 32,
+        "wm": 32,
+        "wm_rate": 1.0,
+        "forged": 0,
+        "forged_rate": 0.0,
+        "mean_rho": 0.7878
+      },
+      "Rot+8+Crop90": {
+        "n": 32,
+        "sign_sync": 30,
+        "wm": 30,
+        "wm_rate": 0.9375,
+        "forged": 0,
+        "forged_rate": 0.0,
+        "mean_rho": 0.7564
+      },
+      "Crop90+JPEG50": {
+        "n": 32,
+        "sign_sync": 21,
+        "wm": 19,
+        "wm_rate": 0.5938,
+        "forged": 0,
+        "forged_rate": 0.0,
+        "mean_rho": 0.7564
+      },
+      "Crop90+JPEG25": {
+        "n": 32,
+        "sign_sync": 11,
+        "wm": 9,
+        "wm_rate": 0.2812,
+        "forged": 1,
+        "forged_rate": 0.0312,
+        "mean_rho": 0.7274
+      },
+      "RepromptSD21": {
+        "n": 32,
+        "sign_sync": 32,
+        "wm": 0,
+        "wm_rate": 0.0,
+        "forged": 31,
+        "forged_rate": 0.9688,
+        "mean_rho": 0.2642
+      },
+      "BlackBoxImprint": {
+        "n": 12,
+        "sign_sync": 12,
+        "wm": 0,
+        "wm_rate": 0.0,
+        "forged": 12,
+        "forged_rate": 1.0,
+        "mean_rho": 0.292
+      },
+      "ScrubMag": {
+        "n": 16,
+        "sign_sync": 16,
+        "wm": 0,
+        "wm_rate": 0.0,
+        "forged": 16,
+        "forged_rate": 1.0,
+        "mean_rho": -0.0364
+      },
+      "ScrubShell": {
+        "n": 16,
+        "sign_sync": 16,
+        "wm": 0,
+        "wm_rate": 0.0,
+        "forged": 16,
+        "forged_rate": 1.0,
+        "mean_rho": -0.1699
+      },
+      "Reflect05": {
+        "n": 16,
+        "sign_sync": 16,
+        "wm": 0,
+        "wm_rate": 0.0,
+        "forged": 16,
+        "forged_rate": 1.0,
+        "mean_rho": 0.2895
+      }
+    }
+  },
+  "baselines": {}
+}

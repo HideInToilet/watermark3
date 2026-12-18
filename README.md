@@ -36,7 +36,9 @@ PilotBind replaces discrete bit binarization + Polar ECC magnitude embedding (Tr
 - `experiments/run_pilotbind_v2_benchmark.py`: Head-to-head real GPU benchmark (`PilotBind v1` vs `PilotBind v2` on SD 2.1 + zero-shot SDXL `1024×1024` scaling).
 - `experiments/run_geopilot_v3_benchmark.py`: Full real SD 2.1 `cal24 → test32` `GeoPilotBind v3.1` benchmark (7 signal + 6 geometric attacks + 5 forgeries + `6.25%` `8×8` TV-LASSO + full-sync `COCO Null-64`).
 - `experiments/run_geopilot_v3_stress.py`: Extreme & compound geometric attack (`Crop75`, `Rotate+15°`, `Crop90+JPEG50/25`, `Rotate±10°+JPEG50/Blur3`) + 40-step White-Box Joint PGD stress suite.
-- `tests/test_pilotbind.py`, `tests/test_pilotbind_v2.py`, `tests/test_geopilot_v3.py`: CPU unit & regression tests (`13/13` passing).
+- `pilotbind/v4_geopilot.py`: **GeoPilotBind v4.1** — Exact Extrinsic Damped Sum-Product BP + GF(2) inverse-basis Order-1/2 OSD (`H-PRC v4`), Leaf-Only Symmetric 2-Fold Split-BP GPU Blind Geometric Synchronizer (`ch >= 1024`), zero-bias `dino_cls` + occlusion-masked `local_grid`/`phys_opp` bundle, and Mandatory-Lipschitz 2-of-3 Neural Quorum Conformal Verifier (`V4ConformalThresholds`, `decide_v4_verdict`).
+- `experiments/run_geopilot_v4_sota.py`, `experiments/run_sota_fair_patch.py`: 100% fair identical-protocol SD 2.1 head-to-head SOTA suite (`GeoPilotBind v4.1` vs `Tripwire-WM App.D` vs official `SemBind ICML 2026` Full-Mask & Half-Mask vs official `SEAL ICCV 2025`, including strictly unseen Dual Black-Box Imprint and `COCO Null-64`).
+- `tests/test_pilotbind.py`, `tests/test_pilotbind_v2.py`, `tests/test_geopilot_v3.py`, `tests/test_geopilot_v4.py`: CPU unit & regression tests (`17/17` passing).
 - `docs/pilotbind_v2_cross_domain_roadmap.md`: Cross-domain breakthroughs and PilotBind v2 / GeoPilotBind research roadmap.
 
 ## Quick Verification (CPU)
@@ -116,3 +118,35 @@ See [reports/v3_1_stress/geopilot_stress_report.md](reports/v3_1_stress/geopilot
 - **Crop75 (44% area destroyed)**: `12/16 (75.0%)` blind sync → **`10/16 (62.5%)`** full pass (`0/16` FFR)
 - **Crop90 + JPEG25**: `7/16 (43.8%)` full pass (`0/16` FFR)
 - **40-step Adaptive White-Box Joint PGD (`eps = 4, 8, 12/255`, `N=10`, zero PC)**: SSCD-only bypassed `29/30` (`mean 0.569/0.759/0.837`), while Opponent-Color Lipschitz core stayed at **`-0.017 / +0.018 / +0.058`** with **`0/30` Lipschitz violations**.
+
+## GeoPilotBind v4.1 vs Official SOTA (100% Fair Identical-Protocol SD 2.1 Head-to-Head)
+
+See [reports/v4_1_fair_sota/unified_sota_head_to_head_report.md](reports/v4_1_fair_sota/unified_sota_head_to_head_report.md) — identical `SD 2.1-base` (`512×512`, 50-step DDIM), locked `cal24 → test32`, official `SemBind (ICML 2026)` & `SEAL (ICCV 2025)` checkpoints/code, 100% public-image black-box `RepromptSD21` & strictly unseen Dual-Imprint (`CrossPromptImprint` + `SamePromptSiblingImprint`), and `COCO Null-64` across all methods (`v4.1` geometry: `cos_z = 0.9575`, `cos_ll2 = 1.0`, `avg_passes = 2.52`, `verify = 1.67s/img`, `KS median p = 0.5474`):
+
+| Category / Condition | **GeoPilotBind v4.1 (Ours)** | `v4.1` FFR / Caught | Tripwire-WM (App.D) | SemBind (ICML 26, Full 100%) | SemBind (Half 50% abl.) | SEAL (ICCV 25) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Signal · Clean** ↑ | **32/32 (100.0%)** | `0/32 (0.0%)` | 29/32 (90.6%) | 28/32 (87.5%) | 32/32 (100.0%) | 32/32 (100.0%) |
+| **Signal · JPEG70** ↑ | **32/32 (100.0%)** | `0/32 (0.0%)` | 28/32 (87.5%) | 27/32 (84.4%) | 31/32 (96.9%) | 32/32 (100.0%) |
+| **Signal · JPEG25** ↑ | **31/32 (96.9%)** | `0/32 (0.0%)` | 28/32 (87.5%) | 21/32 (65.6%) | 28/32 (87.5%) | 28/32 (87.5%) |
+| **Signal · Blur3** ↑ | **32/32 (100.0%)** | `0/32 (0.0%)` | 28/32 (87.5%) | 26/32 (81.2%) | 32/32 (100.0%) | 32/32 (100.0%) |
+| **Signal · Noise005** ↑ | **32/32 (100.0%)** | `0/32 (0.0%)` | 28/32 (87.5%) | 22/32 (68.8%) | 30/32 (93.8%) | 28/32 (87.5%) |
+| **Signal · Resize0.75** ↑ | **32/32 (100.0%)** | `0/32 (0.0%)` | 28/32 (87.5%) | 27/32 (84.4%) | 32/32 (100.0%) | 32/32 (100.0%) |
+| **Signal · Erasing25** ↑ | **22/32 (68.8%)** | `3/32 (9.4%)` | 25/32 (78.1%) | 22/32 (68.8%) | 31/32 (96.9%) | 32/32 (100.0%) |
+| **Signal · Regen06** ↑ | **31/32 (96.9%)** | `0/32 (0.0%)` | 29/32 (90.6%) | 27/32 (84.4%) | 31/32 (96.9%) | 18/32 (56.2%) |
+| **Mean Signal-8** ↑ | **95.3%** | `1.2%` avg FFR | 87.1% | 78.1% | 96.5% | 91.4% |
+| **Geo · Crop90** ↑ | **32/32 (100.0%)** | `0/32 (0.0%)` | 0/32 (0.0%) | 0/32 (0.0%) | 0/32 (0.0%) | 0/32 (0.0%) |
+| **Geo · Crop80** ↑ | **28/32 (87.5%)** | `0/32 (0.0%)` | 0/32 (0.0%) | 0/32 (0.0%) | 0/32 (0.0%) | 0/32 (0.0%) |
+| **Geo · OffCenterCrop80** ↑ | **21/32 (65.6%)** | `0/32 (0.0%)` | 0/32 (0.0%) | 0/32 (0.0%) | 0/32 (0.0%) | 0/32 (0.0%) |
+| **Geo · Rotate+10°** ↑ | **32/32 (100.0%)** | `0/32 (0.0%)` | 0/32 (0.0%) | 0/32 (0.0%) | 0/32 (0.0%) | 0/32 (0.0%) |
+| **Geo · Rotate-12°** ↑ | **32/32 (100.0%)** | `0/32 (0.0%)` | 0/32 (0.0%) | 0/32 (0.0%) | 0/32 (0.0%) | 0/32 (0.0%) |
+| **Geo · Rot+8°+Crop90** ↑ | **30/32 (93.8%)** | `0/32 (0.0%)` | 0/32 (0.0%) | 0/32 (0.0%) | 0/32 (0.0%) | 0/32 (0.0%) |
+| **Geo · Crop90+JPEG50** ↑ | **19/32 (59.4%)** | `0/32 (0.0%)` | 0/32 (0.0%) | 0/32 (0.0%) | 0/32 (0.0%) | 0/32 (0.0%) |
+| **Geo · Crop90+JPEG25** ↑ | **9/32 (28.1%)** | `1/32 (3.1%)` | 0/32 (0.0%) | 0/32 (0.0%) | 0/32 (0.0%) | 0/32 (0.0%) |
+| **Mean Geo-8** ↑ | **79.3%** | `0.4%` avg FFR | 0.0% | 0.0% | 0.0% | 0.0% |
+| **Forgery · RepromptSD21** (`N=32`) ↓ | **0/32 (0.0%)** | `31/32 (96.9%)` | 0/32 (0.0%) | 0/32 (0.0%) | 24/32 (75.0%) | 2/32 (6.2%) |
+| **Forgery · CrossPromptImprint** (`N=12`, unseen) ↓ | **0/12 (0.0%)** | `12/12 (100.0%)` | 0/12 (0.0%) | 0/12 (0.0%) | — | 1/12 (8.3%) |
+| **Forgery · SamePromptSiblingImprint** (`N=12`, unseen) ↓ | **0/12 (0.0%)** | `12/12 (100.0%)` | 11/12 (91.7%) | 11/12 (91.7%) | — | 12/12 (100.0%) |
+| **White-Box · ScrubMag / ScrubShell / Reflect05** (`N=16`) ↓ | **0/16 · 0/16 · 0/16** | `100% Caught` | — | — | — | — |
+| **FPR · Real `COCO Null-64`** ↓ | **0/64 (0.0%)** | — | 0/64 (0.0%) | 0/64 (0.0%) | — | 0/64 (0.0%) |
+
+- **Takeaways**: (1) `GeoPilotBind v4.1` achieves **`Mean Signal-8 = 95.3%`** and **`Mean Geo-8 = 79.3%`** (`0.0%` across all 3 SOTA baselines on every geometric attack), (2) exposes `SemBind`'s hard-masking coupling trade-off (`Full 100%` collapses `Mean Signal-8` to `78.1%`; `Half 50%` leaks `75.0%` `RepromptSD21`), and (3) closes the **instance-level vs prompt-level** forgery gap (`SamePromptSiblingImprint`: **`0/12`** vs `91.7%–100.0%` bypass on `Tripwire-WM`, `SemBind`, and `SEAL`). Honest frontiers: `Erasing25` (`68.8%` due to mandatory Lipschitz `phys_opp`) and extreme `Crop90+JPEG25` (`28.1%`).

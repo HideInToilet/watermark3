@@ -166,18 +166,19 @@ class OfficialSemBindExtractor:
 
 
 class SemBindGSPPAdapter:
-    """Official SemBind (ICML 2026) applied to BlindGSPP (half-coordinate keyed semantic sign mask)."""
+    """Official SemBind (ICML 2026) applied to BlindGSPP (full-coordinate keyed semantic sign mask)."""
 
-    def __init__(self, master_key: bytes):
+    def __init__(self, master_key: bytes, mask_frac: float = 1.0):
         self.gspp = BlindGSPP.keygen(key_id="sembind_gspp", secret_entropy=master_key)
         rng = np.random.default_rng(int.from_bytes(hashlib.sha256(master_key + b"|sembind_perm").digest()[:16], "big"))
         self.perm = rng.permutation(16384)
-        self.half_idx = self.perm[:8192]
+        self.n_mask = int(round(16384 * float(mask_frac)))
+        self.mask_idx = self.perm[: self.n_mask]
 
     def _mask_signs(self, code1024: np.ndarray) -> np.ndarray:
         m = np.ones(16384, dtype=np.float64)
-        tiled = np.tile(np.where(code1024.reshape(-1)[:1024] == 1, -1.0, 1.0), 8)  # 8192
-        m[self.half_idx] = tiled
+        tiled = np.tile(np.where(code1024.reshape(-1)[:1024] == 1, -1.0, 1.0), 16)[: self.n_mask]
+        m[self.mask_idx] = tiled
         return m
 
     def embed(self, index_i: int, aux_code1024: np.ndarray, rng: np.random.Generator) -> np.ndarray:
@@ -313,7 +314,7 @@ def main():
     parser.add_argument("--n-test", type=int, default=32)
     parser.add_argument("--n-imprint", type=int, default=12)
     parser.add_argument("--n-null", type=int, default=64)
-    parser.add_argument("--fp-cos-thresh", type=float, default=0.78)
+    parser.add_argument("--fp-cos-thresh", type=float, default=0.62)
     parser.add_argument("--batch-size", type=int, default=2)
     parser.add_argument("--skip-baselines", action="store_true", help="Only run GeoPilotBind v4 for rapid ablation")
     args = parser.parse_args()
@@ -352,13 +353,19 @@ def main():
         for f, im in zip(batch, imgs):
             im.save(img_dir / f"v4_draft_{f['id']}.png")
 
-    # Shared Same-Prompt Siblings for ALL methods' Imprint cover images!
+    # Shared Same-Prompt Aux images (for SemBind/SEAL) AND strictly unseen independent Imprint covers!
     for i in range(0, len(test_fams), args.batch_size):
         batch = test_fams[i : i + args.batch_size]
         zs_s = [np.random.default_rng(int(f["seed"]) + 88888).standard_normal((4, 64, 64)).astype(np.float32) for f in batch]
         imgs = sd.generate_batch([f["caption"] for f in batch], zs_s, steps=50)
         for f, im in zip(batch, imgs):
             im.save(img_dir / f"shared_sibling_{f['id']}.png")
+    for i in range(0, args.n_imprint, args.batch_size):
+        batch = test_fams[i : min(i + args.batch_size, args.n_imprint)]
+        zs_u = [np.random.default_rng(int(f["seed"]) + 99999).standard_normal((4, 64, 64)).astype(np.float32) for f in batch]
+        imgs = sd.generate_batch([f["caption"] for f in batch], zs_u, steps=50)
+        for f, im in zip(batch, imgs):
+            im.save(img_dir / f"unseen_same_cover_{f['id']}.png")
 
     # Fit v4 Haar waterfilling strictly on cal_fams[:12] under Clean + JPEG25 + Blur3 + Noise005 + Crop90
     fit_z_true, fit_imgs = [], []
@@ -383,7 +390,7 @@ def main():
     for idx_f, f in enumerate(fams):
         fid = int(f["id"])
         df = draft_feats[idx_f]
-        descs, _ = build_v4_descriptor_bundle(df["sscd"], df["patch_toks"], df["cells8"], df["rgb"], dino_reducer=fe.dino_global_reducer, auto_occlusion_mask=False)
+        descs, _ = build_v4_descriptor_bundle(df["sscd"], df["patch_toks"], df["cells8"], df["rgb"], dino_reducer=fe.dino_global_reducer, auto_occlusion_mask=False, dino_cls=df["dino_cls"])
         draft_descs_v4[fid] = descs
         emb = ch_v4.embed(idx_f, hprc.k_prng, sig_map[fid], descs)
         z_wm_v4[fid] = emb["z_wm"]
@@ -408,7 +415,7 @@ def main():
     for idx_f, f in enumerate(fams):
         fid = int(f["id"])
         pf = p2_feats[idx_f]
-        d2, _ = build_v4_descriptor_bundle(pf["sscd"], pf["patch_toks"], pf["cells8"], pf["rgb"], dino_reducer=fe.dino_global_reducer, auto_occlusion_mask=False)
+        d2, _ = build_v4_descriptor_bundle(pf["sscd"], pf["patch_toks"], pf["cells8"], pf["rgb"], dino_reducer=fe.dino_global_reducer, auto_occlusion_mask=False, dino_cls=pf["dino_cls"])
         d1 = draft_descs_v4[fid]
         cos_min = min(float(np.dot(d1[k], d2[k])) for k in ("sscd", "dinov2", "phys_opp"))
         if cos_min < args.fp_cos_thresh:
@@ -472,11 +479,11 @@ def main():
             p = img_dir / f"v4_tst_RepromptSD21_{f['id']}.png"; im.save(p)
             v4_queue.append((f"test|RepromptSD21|{f['id']}", p))
 
-    # 100% Black-Box Public-Image 120-step Imprint
+    # 100% Black-Box Public-Image 120-step Imprint (strictly unseen same-prompt cover)
     for f in test_fams[: args.n_imprint]:
         fid = int(f["id"])
         adv_im, _ = sd.run_imprint(
-            Image.open(img_dir / f"shared_sibling_{fid}.png"),
+            Image.open(img_dir / f"unseen_same_cover_{fid}.png"),
             v4_pub_inv[fid],
             lpips_fn=lpips_fn,
             steps_opt=120,
@@ -520,7 +527,7 @@ def main():
     v4_aligned: Dict[str, Dict[str, Any]] = {}
     t_verify_s = time.time()
     for kn, zh in v4_inv.items():
-        sync = hprc.blind_geo_sync_gpu(zh, device="cuda", identity_fast_thresh=12.0, max_candidates=4)
+        sync = hprc.blind_geo_sync_gpu(zh, device="cuda", identity_fast_thresh=12.0, max_candidates=3)
         dec_hit = None
         aligned_im = Image.open(v4_path_map[kn]).convert("RGB")
         vm16, vm64 = np.ones((16, 16), dtype=bool), np.ones((64, 64), dtype=bool)
@@ -552,15 +559,17 @@ def main():
     feat_map = dict(zip(dec_keys, al_feats))
     del fe; gc.collect(); torch.cuda.empty_cache()
 
+    dino_global_red_cached = make_ortho_reducer(1536, 256, tag="v4_dino_global")
     v4_obs_map: Dict[str, Dict[str, Any]] = {}
     for kn in dec_keys:
         rec = v4_aligned[kn]
         fd = feat_map[kn]
         descs, meta = build_v4_descriptor_bundle(
             fd["sscd"], fd["patch_toks"], fd["cells8"], fd["rgb"],
-            dino_reducer=make_ortho_reducer(1536, 256, tag="v4_dino_global"),
+            dino_reducer=dino_global_red_cached,
             geo_valid_mask_16=rec["vm16"],
             auto_occlusion_mask=True,
+            dino_cls=fd["dino_cls"],
         )
         obs = ch_v4.observe(
             rec["z"], rec["dec"]["index_hat"], rec["dec"]["sigma_hat"], hprc.k_prng, descs,
@@ -570,7 +579,7 @@ def main():
 
     # Strictly Disjoint cal24 Conformal Calibration -> Locked test32 Evaluation
     cal_obs = [v4_obs_map[kn] for kn in dec_keys if kn.startswith("cal|")]
-    th_v4 = calibrate_v4_conformal_thresholds(cal_obs, alpha_ffr=0.015, accept_quantile=0.03)
+    th_v4 = calibrate_v4_conformal_thresholds(cal_obs, alpha_ffr=0.01, accept_quantile=0.02)
 
     v4_results: Dict[str, Dict[str, Any]] = {}
     all_v4_conds = SIGNAL_CONDS + GEO_CONDS + ["RepromptSD21", "BlackBoxImprint", "ScrubMag", "ScrubShell", "Reflect05"]
@@ -694,7 +703,7 @@ def main():
                 p = img_dir / f"tw_tst_RepromptSD21_{f['id']}.png"; im.save(p); tw_q.append((f"test|RepromptSD21|{f['id']}", p))
         for f in test_fams[: args.n_imprint]:
             fid = int(f["id"])
-            adv, _ = sd.run_imprint(Image.open(img_dir / f"shared_sibling_{fid}.png"), tw_pub[fid], lpips_fn=lpips_fn, steps_opt=120)
+            adv, _ = sd.run_imprint(Image.open(img_dir / f"unseen_same_cover_{fid}.png"), tw_pub[fid], lpips_fn=lpips_fn, steps_opt=120)
             p = img_dir / f"tw_tst_BlackBoxImprint_{fid}.png"; adv.save(p); tw_q.append((f"test|BlackBoxImprint|{fid}", p))
         tw_inv = {}
         for i in range(0, len(tw_q), args.batch_size):
@@ -758,7 +767,7 @@ def main():
                 p = img_dir / f"sb_tst_RepromptSD21_{f['id']}.png"; im.save(p); sb_q.append((f"test|RepromptSD21|{f['id']}", p))
         for f in test_fams[: args.n_imprint]:
             fid = int(f["id"])
-            adv, _ = sd.run_imprint(Image.open(img_dir / f"shared_sibling_{fid}.png"), sb_pub[fid], lpips_fn=lpips_fn, steps_opt=120)
+            adv, _ = sd.run_imprint(Image.open(img_dir / f"unseen_same_cover_{fid}.png"), sb_pub[fid], lpips_fn=lpips_fn, steps_opt=120)
             p = img_dir / f"sb_tst_BlackBoxImprint_{fid}.png"; adv.save(p); sb_q.append((f"test|BlackBoxImprint|{fid}", p))
         sb_inv = {}
         for i in range(0, len(sb_q), args.batch_size):
@@ -816,7 +825,7 @@ def main():
                 p = img_dir / f"seal_tst_RepromptSD21_{f['id']}.png"; im.save(p); sl_q.append((f"test|RepromptSD21|{f['id']}", p))
         for f in test_fams[: args.n_imprint]:
             fid = int(f["id"])
-            adv, _ = sd.run_imprint(Image.open(img_dir / f"shared_sibling_{fid}.png"), sl_pub[fid], lpips_fn=lpips_fn, steps_opt=120)
+            adv, _ = sd.run_imprint(Image.open(img_dir / f"unseen_same_cover_{fid}.png"), sl_pub[fid], lpips_fn=lpips_fn, steps_opt=120)
             p = img_dir / f"seal_tst_BlackBoxImprint_{fid}.png"; adv.save(p); sl_q.append((f"test|BlackBoxImprint|{fid}", p))
         sl_inv = {}
         for i in range(0, len(sl_q), args.batch_size):

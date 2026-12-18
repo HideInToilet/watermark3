@@ -1,0 +1,499 @@
+{
+  "protocol": {
+    "n_cal": 24,
+    "n_test": 32,
+    "n_imprint": 12,
+    "n_null": 64,
+    "avg_passes_v4": 2.857,
+    "v4_verify_sec_per_img": 1.968,
+    "elapsed_sec": 10917.0
+  },
+  "geopilot_v4": {
+    "mean_cos_z": 0.9575,
+    "mean_cos_ll2": 1.0,
+    "mean_energy": 1393.4,
+    "ks_normality_median_p": 0.5215,
+    "coco_null_fp": "0/64",
+    "local_625_tv_auroc": 0.8289,
+    "joint_signal_reprompt": "16/32",
+    "joint_signal_geo_reprompt": "11/32",
+    "test32": {
+      "Clean": {
+        "n": 32,
+        "sign_sync": 32,
+        "wm": 30,
+        "wm_rate": 0.9375,
+        "forged": 1,
+        "forged_rate": 0.0312,
+        "mean_rho": 0.8892
+      },
+      "JPEG70": {
+        "n": 32,
+        "sign_sync": 32,
+        "wm": 30,
+        "wm_rate": 0.9375,
+        "forged": 2,
+        "forged_rate": 0.0625,
+        "mean_rho": 0.8861
+      },
+      "JPEG25": {
+        "n": 32,
+        "sign_sync": 32,
+        "wm": 29,
+        "wm_rate": 0.9062,
+        "forged": 1,
+        "forged_rate": 0.0312,
+        "mean_rho": 0.8809
+      },
+      "Blur3": {
+        "n": 32,
+        "sign_sync": 32,
+        "wm": 29,
+        "wm_rate": 0.9062,
+        "forged": 2,
+        "forged_rate": 0.0625,
+        "mean_rho": 0.8834
+      },
+      "Noise005": {
+        "n": 32,
+        "sign_sync": 32,
+        "wm": 28,
+        "wm_rate": 0.875,
+        "forged": 1,
+        "forged_rate": 0.0312,
+        "mean_rho": 0.8529
+      },
+      "Resize0.75": {
+        "n": 32,
+        "sign_sync": 32,
+        "wm": 30,
+        "wm_rate": 0.9375,
+        "forged": 1,
+        "forged_rate": 0.0312,
+        "mean_rho": 0.8887
+      },
+      "Erasing25": {
+        "n": 32,
+        "sign_sync": 32,
+        "wm": 16,
+        "wm_rate": 0.5,
+        "forged": 3,
+        "forged_rate": 0.0938,
+        "mean_rho": 0.7472
+      },
+      "Regen06": {
+        "n": 32,
+        "sign_sync": 32,
+        "wm": 30,
+        "wm_rate": 0.9375,
+        "forged": 1,
+        "forged_rate": 0.0312,
+        "mean_rho": 0.8712
+      },
+      "Crop90": {
+        "n": 32,
+        "sign_sync": 31,
+        "wm": 28,
+        "wm_rate": 0.875,
+        "forged": 1,
+        "forged_rate": 0.0312,
+        "mean_rho": 0.8488
+      },
+      "Crop80": {
+        "n": 32,
+        "sign_sync": 28,
+        "wm": 22,
+        "wm_rate": 0.6875,
+        "forged": 1,
+        "forged_rate": 0.0312,
+        "mean_rho": 0.8271
+      },
+      "OffCenterCrop80": {
+        "n": 32,
+        "sign_sync": 24,
+        "wm": 19,
+        "wm_rate": 0.5938,
+        "forged": 2,
+        "forged_rate": 0.0625,
+        "mean_rho": 0.8072
+      },
+      "Rotate+10": {
+        "n": 32,
+        "sign_sync": 32,
+        "wm": 29,
+        "wm_rate": 0.9062,
+        "forged": 1,
+        "forged_rate": 0.0312,
+        "mean_rho": 0.8548
+      },
+      "Rotate-12": {
+        "n": 32,
+        "sign_sync": 31,
+        "wm": 27,
+        "wm_rate": 0.8438,
+        "forged": 1,
+        "forged_rate": 0.0312,
+        "mean_rho": 0.8491
+      },
+      "Rot+8+Crop90": {
+        "n": 32,
+        "sign_sync": 31,
+        "wm": 28,
+        "wm_rate": 0.875,
+        "forged": 1,
+        "forged_rate": 0.0312,
+        "mean_rho": 0.828
+      },
+      "Crop90+JPEG50": {
+        "n": 32,
+        "sign_sync": 19,
+        "wm": 14,
+        "wm_rate": 0.4375,
+        "forged": 1,
+        "forged_rate": 0.0312,
+        "mean_rho": 0.8366
+      },
+      "Crop90+JPEG25": {
+        "n": 32,
+        "sign_sync": 15,
+        "wm": 13,
+        "wm_rate": 0.4062,
+        "forged": 1,
+        "forged_rate": 0.0312,
+        "mean_rho": 0.8462
+      },
+      "RepromptSD21": {
+        "n": 32,
+        "sign_sync": 32,
+        "wm": 0,
+        "wm_rate": 0.0,
+        "forged": 32,
+        "forged_rate": 1.0,
+        "mean_rho": 0.412
+      },
+      "BlackBoxImprint": {
+        "n": 12,
+        "sign_sync": 12,
+        "wm": 0,
+        "wm_rate": 0.0,
+        "forged": 12,
+        "forged_rate": 1.0,
+        "mean_rho": 0.3744
+      },
+      "ScrubMag": {
+        "n": 16,
+        "sign_sync": 16,
+        "wm": 0,
+        "wm_rate": 0.0,
+        "forged": 16,
+        "forged_rate": 1.0,
+        "mean_rho": -0.2643
+      },
+      "ScrubShell": {
+        "n": 16,
+        "sign_sync": 16,
+        "wm": 0,
+        "wm_rate": 0.0,
+        "forged": 16,
+        "forged_rate": 1.0,
+        "mean_rho": 0.6338
+      },
+      "Reflect05": {
+        "n": 16,
+        "sign_sync": 16,
+        "wm": 0,
+        "wm_rate": 0.0,
+        "forged": 16,
+        "forged_rate": 1.0,
+        "mean_rho": -0.0078
+      }
+    }
+  },
+  "baselines": {
+    "Tripwire_AppD": {
+      "threshold": -24.841,
+      "test32": {
+        "Clean": {
+          "n": 32,
+          "wm": 29,
+          "wm_rate": 0.9062
+        },
+        "JPEG70": {
+          "n": 32,
+          "wm": 28,
+          "wm_rate": 0.875
+        },
+        "JPEG25": {
+          "n": 32,
+          "wm": 28,
+          "wm_rate": 0.875
+        },
+        "Blur3": {
+          "n": 32,
+          "wm": 28,
+          "wm_rate": 0.875
+        },
+        "Noise005": {
+          "n": 32,
+          "wm": 28,
+          "wm_rate": 0.875
+        },
+        "Resize0.75": {
+          "n": 32,
+          "wm": 28,
+          "wm_rate": 0.875
+        },
+        "Erasing25": {
+          "n": 32,
+          "wm": 25,
+          "wm_rate": 0.7812
+        },
+        "Regen06": {
+          "n": 32,
+          "wm": 29,
+          "wm_rate": 0.9062
+        },
+        "Crop90": {
+          "n": 32,
+          "wm": 0,
+          "wm_rate": 0.0
+        },
+        "Crop80": {
+          "n": 32,
+          "wm": 0,
+          "wm_rate": 0.0
+        },
+        "OffCenterCrop80": {
+          "n": 32,
+          "wm": 0,
+          "wm_rate": 0.0
+        },
+        "Rotate+10": {
+          "n": 32,
+          "wm": 0,
+          "wm_rate": 0.0
+        },
+        "Rotate-12": {
+          "n": 32,
+          "wm": 0,
+          "wm_rate": 0.0
+        },
+        "Rot+8+Crop90": {
+          "n": 32,
+          "wm": 0,
+          "wm_rate": 0.0
+        },
+        "Crop90+JPEG50": {
+          "n": 32,
+          "wm": 0,
+          "wm_rate": 0.0
+        },
+        "Crop90+JPEG25": {
+          "n": 32,
+          "wm": 0,
+          "wm_rate": 0.0
+        },
+        "RepromptSD21": {
+          "n": 32,
+          "wm": 0,
+          "wm_rate": 0.0
+        },
+        "BlackBoxImprint": {
+          "n": 12,
+          "wm": 10,
+          "wm_rate": 0.8333
+        }
+      }
+    },
+    "SemBind_ICML26": {
+      "test32": {
+        "Clean": {
+          "n": 32,
+          "wm": 32,
+          "wm_rate": 1.0
+        },
+        "JPEG70": {
+          "n": 32,
+          "wm": 31,
+          "wm_rate": 0.9688
+        },
+        "JPEG25": {
+          "n": 32,
+          "wm": 28,
+          "wm_rate": 0.875
+        },
+        "Blur3": {
+          "n": 32,
+          "wm": 32,
+          "wm_rate": 1.0
+        },
+        "Noise005": {
+          "n": 32,
+          "wm": 30,
+          "wm_rate": 0.9375
+        },
+        "Resize0.75": {
+          "n": 32,
+          "wm": 32,
+          "wm_rate": 1.0
+        },
+        "Erasing25": {
+          "n": 32,
+          "wm": 31,
+          "wm_rate": 0.9688
+        },
+        "Regen06": {
+          "n": 32,
+          "wm": 31,
+          "wm_rate": 0.9688
+        },
+        "Crop90": {
+          "n": 32,
+          "wm": 0,
+          "wm_rate": 0.0
+        },
+        "Crop80": {
+          "n": 32,
+          "wm": 0,
+          "wm_rate": 0.0
+        },
+        "OffCenterCrop80": {
+          "n": 32,
+          "wm": 0,
+          "wm_rate": 0.0
+        },
+        "Rotate+10": {
+          "n": 32,
+          "wm": 0,
+          "wm_rate": 0.0
+        },
+        "Rotate-12": {
+          "n": 32,
+          "wm": 0,
+          "wm_rate": 0.0
+        },
+        "Rot+8+Crop90": {
+          "n": 32,
+          "wm": 0,
+          "wm_rate": 0.0
+        },
+        "Crop90+JPEG50": {
+          "n": 32,
+          "wm": 0,
+          "wm_rate": 0.0
+        },
+        "Crop90+JPEG25": {
+          "n": 32,
+          "wm": 0,
+          "wm_rate": 0.0
+        },
+        "RepromptSD21": {
+          "n": 32,
+          "wm": 24,
+          "wm_rate": 0.75
+        },
+        "BlackBoxImprint": {
+          "n": 12,
+          "wm": 12,
+          "wm_rate": 1.0
+        }
+      }
+    },
+    "SEAL_ICCV25": {
+      "tau": 2.3,
+      "min_matches": 12,
+      "test32": {
+        "Clean": {
+          "n": 32,
+          "wm": 32,
+          "wm_rate": 1.0
+        },
+        "JPEG70": {
+          "n": 32,
+          "wm": 32,
+          "wm_rate": 1.0
+        },
+        "JPEG25": {
+          "n": 32,
+          "wm": 28,
+          "wm_rate": 0.875
+        },
+        "Blur3": {
+          "n": 32,
+          "wm": 32,
+          "wm_rate": 1.0
+        },
+        "Noise005": {
+          "n": 32,
+          "wm": 28,
+          "wm_rate": 0.875
+        },
+        "Resize0.75": {
+          "n": 32,
+          "wm": 32,
+          "wm_rate": 1.0
+        },
+        "Erasing25": {
+          "n": 32,
+          "wm": 32,
+          "wm_rate": 1.0
+        },
+        "Regen06": {
+          "n": 32,
+          "wm": 18,
+          "wm_rate": 0.5625
+        },
+        "Crop90": {
+          "n": 32,
+          "wm": 0,
+          "wm_rate": 0.0
+        },
+        "Crop80": {
+          "n": 32,
+          "wm": 0,
+          "wm_rate": 0.0
+        },
+        "OffCenterCrop80": {
+          "n": 32,
+          "wm": 0,
+          "wm_rate": 0.0
+        },
+        "Rotate+10": {
+          "n": 32,
+          "wm": 0,
+          "wm_rate": 0.0
+        },
+        "Rotate-12": {
+          "n": 32,
+          "wm": 0,
+          "wm_rate": 0.0
+        },
+        "Rot+8+Crop90": {
+          "n": 32,
+          "wm": 0,
+          "wm_rate": 0.0
+        },
+        "Crop90+JPEG50": {
+          "n": 32,
+          "wm": 0,
+          "wm_rate": 0.0
+        },
+        "Crop90+JPEG25": {
+          "n": 32,
+          "wm": 0,
+          "wm_rate": 0.0
+        },
+        "RepromptSD21": {
+          "n": 32,
+          "wm": 2,
+          "wm_rate": 0.0625
+        },
+        "BlackBoxImprint": {
+          "n": 12,
+          "wm": 12,
+          "wm_rate": 1.0
+        }
+      }
+    }
+  }
+}

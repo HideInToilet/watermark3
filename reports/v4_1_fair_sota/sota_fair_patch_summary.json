@@ -1,0 +1,157 @@
+{
+  "elapsed_sec": 7494.4,
+  "SemBind_FullMask_ICML26": {
+    "coco_null_fp": "0/64",
+    "test32": {
+      "Clean": {
+        "n": 32,
+        "wm": 28,
+        "wm_rate": 0.875
+      },
+      "JPEG70": {
+        "n": 32,
+        "wm": 27,
+        "wm_rate": 0.8438
+      },
+      "JPEG25": {
+        "n": 32,
+        "wm": 21,
+        "wm_rate": 0.6562
+      },
+      "Blur3": {
+        "n": 32,
+        "wm": 26,
+        "wm_rate": 0.8125
+      },
+      "Noise005": {
+        "n": 32,
+        "wm": 22,
+        "wm_rate": 0.6875
+      },
+      "Resize0.75": {
+        "n": 32,
+        "wm": 27,
+        "wm_rate": 0.8438
+      },
+      "Erasing25": {
+        "n": 32,
+        "wm": 22,
+        "wm_rate": 0.6875
+      },
+      "Regen06": {
+        "n": 32,
+        "wm": 27,
+        "wm_rate": 0.8438
+      },
+      "Crop90": {
+        "n": 32,
+        "wm": 0,
+        "wm_rate": 0.0
+      },
+      "Crop80": {
+        "n": 32,
+        "wm": 0,
+        "wm_rate": 0.0
+      },
+      "OffCenterCrop80": {
+        "n": 32,
+        "wm": 0,
+        "wm_rate": 0.0
+      },
+      "Rotate+10": {
+        "n": 32,
+        "wm": 0,
+        "wm_rate": 0.0
+      },
+      "Rotate-12": {
+        "n": 32,
+        "wm": 0,
+        "wm_rate": 0.0
+      },
+      "Rot+8+Crop90": {
+        "n": 32,
+        "wm": 0,
+        "wm_rate": 0.0
+      },
+      "Crop90+JPEG50": {
+        "n": 32,
+        "wm": 0,
+        "wm_rate": 0.0
+      },
+      "Crop90+JPEG25": {
+        "n": 32,
+        "wm": 0,
+        "wm_rate": 0.0
+      },
+      "RepromptSD21": {
+        "n": 32,
+        "wm": 0,
+        "wm_rate": 0.0
+      },
+      "CrossPromptImprint": {
+        "n": 12,
+        "wm": 0,
+        "wm_rate": 0.0
+      },
+      "SamePromptSiblingImprint": {
+        "n": 12,
+        "wm": 11,
+        "wm_rate": 0.9167
+      }
+    }
+  },
+  "Tripwire_AppD_patch": {
+    "coco_null_fp": "0/64",
+    "dual_imprint": {
+      "CrossPromptImprint": {
+        "n": 12,
+        "wm": 0,
+        "wm_rate": 0.0
+      },
+      "SamePromptSiblingImprint": {
+        "n": 12,
+        "wm": 11,
+        "wm_rate": 0.9167
+      }
+    }
+  },
+  "SEAL_ICCV25_patch": {
+    "coco_null_fp": "0/64",
+    "dual_imprint": {
+      "CrossPromptImprint": {
+        "n": 12,
+        "wm": 1,
+        "wm_rate": 0.0833
+      },
+      "SamePromptSiblingImprint": {
+        "n": 12,
+        "wm": 12,
+        "wm_rate": 1.0
+      }
+    }
+  },
+  "GeoPilotBind_v41_patch": {
+    "dual_imprint": {
+      "CrossPromptImprint": {
+        "n": 12,
+        "sign_sync": 12,
+        "wm": 0,
+        "wm_rate": 0.0,
+        "forged": 12,
+        "forged_rate": 1.0,
+        "mean_rho": 0.0893,
+        "mean_phys_opp": 0.049
+      },
+      "SamePromptSiblingImprint": {
+        "n": 12,
+        "sign_sync": 12,
+        "wm": 0,
+        "wm_rate": 0.0,
+        "forged": 12,
+        "forged_rate": 1.0,
+        "mean_rho": 0.2505,
+        "mean_phys_opp": -0.0033
+      }
+    }
+  }
+}
