@@ -1,16 +1,7 @@
-"""
-GeoPilotBind v4 (`watermark3`) vs Official SOTA (Tripwire-WM, SemBind, SEAL)
-100% Fair Identical-Protocol Head-to-Head SD 2.1 Benchmark (`cal24 -> test32`):
+"""SD 2.1 comparison of GeoPilotBind, Tripwire-WM, SemBind and SEAL.
 
-Every method uses the EXACT SAME:
-  - Disjoint prompt cohort (cal24 -> test32 from prompts_96.json)
-  - SD 2.1 generator (50-step DDIM, guidance 7.5) & 50-step empty-prompt DDIM inverter
-  - Identical 8 Signal distortions (Clean, JPEG70, JPEG25, Blur3, Noise005, Resize0.75, Erasing25, Regen06)
-  - Identical 8 Geometric & Compound attacks (Crop90, Crop80, OffCenterCrop80, Rotate+10, Rotate-12,
-    Rot+8+Crop90, Crop90+JPEG50, Crop90+JPEG25)
-  - Identical Black-Box Forgeries (RepromptSD21 & 100% Public-Image BlackBoxImprint on N=12)
-  - Identical Real COCO Null-64 FPR control & wall-clock Issue/Verify timing!
-  - Plus GeoPilotBind v4 6.25% 8x8 2D TV-LASSO Blind Tamper Localization & ScrubMag/ScrubShell/Reflect05!
+The default split uses 24 calibration and 32 evaluation prompts.
+Signal and geometric conditions are reported separately.
 """
 from __future__ import annotations
 
@@ -299,17 +290,17 @@ def build_distortions(im: Image.Image, fid: int, regen_im: Image.Image) -> Dict[
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--prompts", type=str, default="/data2/liyanlei/watermark_research/shijie_g32_l32_eval/step1_carrier_audit/prompts_96.json")
-    parser.add_argument("--sd21", type=str, default="/data2/liyanlei/genstego_sota_assets/modelscope_models/stable-diffusion-2-1-base")
-    parser.add_argument("--sscd", type=str, default="/data2/liyanlei/watermark_research/models/sscd/sscd_disc_mixup.torchscript.pt")
-    parser.add_argument("--dinov2", type=str, default="/data2/liyanlei/watermark_research/models/sembind/dinov2-giant")
-    parser.add_argument("--sembind-repo", type=str, default="/data2/liyanlei/watermark_research/third_party/SemBind")
-    parser.add_argument("--sembind-ckpt", type=str, default="/data2/liyanlei/watermark_research/models/sembind/sembind_masker.pth")
-    parser.add_argument("--seal-repo", type=str, default="/data2/liyanlei/watermark_research/third_party/SEAL")
-    parser.add_argument("--blip2", type=str, default="/data2/liyanlei/watermark_research/models/seal/blip2-flan-t5-xl")
-    parser.add_argument("--mpnet", type=str, default="/data2/liyanlei/watermark_research/models/seal/caption-embedding-pinned")
-    parser.add_argument("--null-dir", type=str, default="/data2/liyanlei/watermark_research/datasets/confirmation100_relay_v11/rgb512")
-    parser.add_argument("--out-dir", type=str, default="/data2/liyanlei/watermark3_pilot/v4_fair_sota")
+    parser.add_argument("--prompts", required=True)
+    parser.add_argument("--sd21", required=True)
+    parser.add_argument("--sscd", required=True)
+    parser.add_argument("--dinov2", required=True)
+    parser.add_argument("--sembind-repo", help="Required unless --skip-baselines is used")
+    parser.add_argument("--sembind-ckpt", help="Required unless --skip-baselines is used")
+    parser.add_argument("--seal-repo", help="Required unless --skip-baselines is used")
+    parser.add_argument("--blip2", help="Required unless --skip-baselines is used")
+    parser.add_argument("--mpnet", help="Required unless --skip-baselines is used")
+    parser.add_argument("--null-dir", required=True)
+    parser.add_argument("--out-dir", required=True)
     parser.add_argument("--n-cal", type=int, default=24)
     parser.add_argument("--n-test", type=int, default=32)
     parser.add_argument("--n-imprint", type=int, default=12)
@@ -318,6 +309,11 @@ def main():
     parser.add_argument("--batch-size", type=int, default=2)
     parser.add_argument("--skip-baselines", action="store_true", help="Only run GeoPilotBind v4 for rapid ablation")
     args = parser.parse_args()
+    if not args.skip_baselines:
+        paths = ("sembind_repo", "sembind_ckpt", "seal_repo", "blip2", "mpnet")
+        missing = ["--" + key.replace("_", "-") for key in paths if not getattr(args, key)]
+        if missing:
+            parser.error("Missing baseline paths: " + ", ".join(missing))
 
     t0 = time.time()
     out_dir = Path(args.out_dir)

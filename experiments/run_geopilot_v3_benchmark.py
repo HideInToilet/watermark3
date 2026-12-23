@@ -104,12 +104,12 @@ def attack_haar_reflect05(z_wm: np.ndarray) -> np.ndarray:
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--prompts", type=str, default="/data2/liyanlei/watermark_research/shijie_g32_l32_eval/step1_carrier_audit/prompts_96.json")
-    parser.add_argument("--sd21", type=str, default="/data2/liyanlei/genstego_sota_assets/modelscope_models/stable-diffusion-2-1-base")
-    parser.add_argument("--sscd", type=str, default="/data2/liyanlei/watermark_research/models/sscd/sscd_disc_mixup.torchscript.pt")
-    parser.add_argument("--dinov2", type=str, default="/data2/liyanlei/watermark_research/models/sembind/dinov2-giant")
-    parser.add_argument("--null-dir", type=str, default="/data2/liyanlei/watermark_research/datasets/confirmation100_relay_v11/rgb512")
-    parser.add_argument("--out-dir", type=str, default="/data2/liyanlei/watermark3_pilot/v3_1_geopilot")
+    parser.add_argument("--prompts", required=True)
+    parser.add_argument("--sd21", required=True)
+    parser.add_argument("--sscd", required=True)
+    parser.add_argument("--dinov2", required=True)
+    parser.add_argument("--null-dir", required=True)
+    parser.add_argument("--out-dir", required=True)
     parser.add_argument("--n-cal", type=int, default=24)
     parser.add_argument("--n-test", type=int, default=32)
     parser.add_argument("--n-imprint", type=int, default=12)

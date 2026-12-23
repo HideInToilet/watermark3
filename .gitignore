@@ -14,4 +14,13 @@ build/
 *.safetensors
 runs/
 outputs/
-!reports/**
+.venv/
+.ruff_cache/
+.env.*
+!.env.example
+*.key
+*.pem
+*.seed
+*.ckpt
+models/
+private/

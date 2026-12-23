@@ -1,13 +1,6 @@
-"""
-100% Fair Reviewer-Proof SOTA Patch (`watermark3`):
-  1. Re-runs Official SemBind (ICML 2026) with FULL 100% coordinate semantic masking
-     (no weak 50%-mask nerf) across ALL 8 Signal + 8 Geo + RepromptSD21 + Dual-Imprint + COCO Null-64.
-  2. Evaluates strictly UNSEEN independent Dual Black-Box Imprint targets (N=12 each)
-     that NO method ever saw during embedding:
-       - CrossPromptImprint: unrelated scene (test_fams[(i+16)%32], fresh seed+77777)
-       - SamePromptSiblingImprint: independent unseen same-prompt sibling (fresh seed+99999)
-     across ALL FOUR methods (GeoPilotBind v4.1, Tripwire-WM, SemBind-FullMask, Official SEAL),
-     plus COCO Null-64 FPR across all baselines.
+"""Supplementary full-mask SemBind and two 12-source transfer controls.
+
+Use the corresponding SD 2.1 image directories from the original study.
 """
 from __future__ import annotations
 
@@ -52,19 +45,19 @@ from experiments.run_geopilot_v4_sota import (
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--prompts", type=str, default="/data2/liyanlei/watermark_research/shijie_g32_l32_eval/step1_carrier_audit/prompts_96.json")
-    parser.add_argument("--sd21", type=str, default="/data2/liyanlei/genstego_sota_assets/modelscope_models/stable-diffusion-2-1-base")
-    parser.add_argument("--sscd", type=str, default="/data2/liyanlei/watermark_research/models/sscd/sscd_disc_mixup.torchscript.pt")
-    parser.add_argument("--dinov2", type=str, default="/data2/liyanlei/watermark_research/models/sembind/dinov2-giant")
-    parser.add_argument("--sembind-repo", type=str, default="/data2/liyanlei/watermark_research/third_party/SemBind")
-    parser.add_argument("--sembind-ckpt", type=str, default="/data2/liyanlei/watermark_research/models/sembind/sembind_masker.pth")
-    parser.add_argument("--seal-repo", type=str, default="/data2/liyanlei/watermark_research/third_party/SEAL")
-    parser.add_argument("--blip2", type=str, default="/data2/liyanlei/watermark_research/models/seal/blip2-flan-t5-xl")
-    parser.add_argument("--mpnet", type=str, default="/data2/liyanlei/watermark_research/models/seal/caption-embedding-pinned")
-    parser.add_argument("--null-dir", type=str, default="/data2/liyanlei/watermark_research/datasets/confirmation100_relay_v11/rgb512")
-    parser.add_argument("--base-dir", type=str, default="/data2/liyanlei/watermark3_pilot/v4_fair_sota")
-    parser.add_argument("--v41-dir", type=str, default="/data2/liyanlei/watermark3_pilot/v4_1_geopilot")
-    parser.add_argument("--out-dir", type=str, default="/data2/liyanlei/watermark3_pilot/v4_fair_sota_patch")
+    parser.add_argument("--prompts", required=True)
+    parser.add_argument("--sd21", required=True)
+    parser.add_argument("--sscd", required=True)
+    parser.add_argument("--dinov2", required=True)
+    parser.add_argument("--sembind-repo", required=True)
+    parser.add_argument("--sembind-ckpt", required=True)
+    parser.add_argument("--seal-repo", required=True)
+    parser.add_argument("--blip2", required=True)
+    parser.add_argument("--mpnet", required=True)
+    parser.add_argument("--null-dir", required=True)
+    parser.add_argument("--base-dir", required=True)
+    parser.add_argument("--v41-dir", required=True)
+    parser.add_argument("--out-dir", required=True)
     parser.add_argument("--n-cal", type=int, default=24)
     parser.add_argument("--n-test", type=int, default=32)
     parser.add_argument("--n-imprint", type=int, default=12)
